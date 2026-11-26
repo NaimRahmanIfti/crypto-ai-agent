@@ -1,5 +1,5 @@
-import { Scene3D } from './scene3d.js?v=11';
-import { candleChart, equityChart, calibrationChart } from './charts.js?v=11';
+import { Scene3D } from './scene3d.js?v=15';
+import { candleChart, equityChart, calibrationChart } from './charts.js?v=15';
 
 const $ = id => document.getElementById(id);
 const state = { asset: 'crypto', symbol: 'BTC', interval: '1d', horizon: 1, universe: null, last: null, forming: null, livePrice: null };
@@ -16,7 +16,7 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------------------------------------------------------------- 3D scene
 let scene = null;
-const sceneReady = new Scene3D().init($('bg3d')).then(s => { scene = s; if (state.last) paint3d(state.last); return s; })
+const sceneReady = (reduceMotion ? Promise.resolve(null) : new Scene3D().init($('bg3d'))).then(s => { scene = s; if (state.last) paint3d(state.last); return s; })
   .catch(e => { console.warn('3D disabled:', e); return null; });
 
 async function api(path, timeoutMs = 90000, body = null) {
@@ -45,7 +45,7 @@ const intro = {
   async finish() {
     if (this.done) return;
     this.done = true;
-    const minShow = reduceMotion ? 0 : 2600;  // let the fly-in land even on a fast cache hit
+    const minShow = reduceMotion ? 0 : 700;
     const wait = Math.max(0, minShow - (performance.now() - this.t0));
     await new Promise(r => setTimeout(r, wait));
     this.step(1, 'Ready');
@@ -56,6 +56,7 @@ const intro = {
   },
 };
 $('introSkip').onclick = () => intro.finish();
+setTimeout(() => intro.finish(), 1200); // Show the product even while feeds are loading.
 addEventListener('keydown', e => { if (e.key === 'Escape') intro.finish(); });
 
 // ---------------------------------------------------------------- status helpers
@@ -112,16 +113,33 @@ function startLive() {
   $('live').textContent = '';
   state.livePrice = null;
   pollLive();
+  pollFeedHealth();
   liveTimer = setInterval(pollLive, state.asset === 'crypto' ? 5000 : 15000);
 }
 
 const drawChart = (bars, proba) => candleChart($('candles'), bars, proba, (b, p) => {
-  $('hoverInfo').textContent = b ? `${new Date(b.t * 1000).toISOString().slice(0, 16).replace('T', ' ')}  O ${money(b.o)}  H ${money(b.h)}  L ${money(b.l)}  C ${money(b.c)}${p != null ? `  P(up) ${pct(p)}` : ''}` : '';
-});
+  $('hoverInfo').textContent = b ? `${new Date(b.t * 1000).toISOString().slice(0, 16).replace('T', ' ')}  O ${money(b.o)}  H ${money(b.h)}  L ${money(b.l)}  C ${money(b.c)}  V ${money(b.v)}${p != null ? `  P(up) ${pct(p)}` : ''}` : 'Hover or use arrow keys to inspect OHLCV.';
+}, `${state.asset}:${state.symbol}:${state.interval}`);
 
+
+// Transport health is distinct from quote freshness and closed-bar provenance.
+async function pollFeedHealth() {
+  if (document.hidden) return;
+  try {
+    const f = await api('/api/feeds', 8000);
+    const entries = Object.entries(f.sources || {});
+    $('feedHealth').textContent = !f.enabled ? 'Streaming disabled · REST market data' :
+      entries.length ? entries.map(([name, source]) => `${name}: ${source.error ? 'error' : source.stale ? 'stale' : source.connected ? 'connected' : 'disconnected'}`).join(' · ') : 'Streaming enabled · awaiting source status';
+    $('feedHealth').title = f.bar_policy || 'Chart uses REST OHLCV; streaming quotes are display-only.';
+  } catch { $('feedHealth').textContent = 'Streaming health unavailable · chart uses REST candles'; }
+}
+setInterval(pollFeedHealth, 30000);
+
+let quoteBusy = false;
 async function pollLive() {
   const d = state.last;
-  if (!d || document.hidden) return;
+  if (!d || document.hidden || quoteBusy) return;
+  quoteBusy = true;
   try {
     const q = await api(`/api/quote?symbol=${d.symbol}&asset=${d.asset_class}`);
     if (state.last !== d || !(q.price > 0)) return;
@@ -133,21 +151,19 @@ async function pollLive() {
       el.classList.remove('flash-up', 'flash-down'); void el.offsetWidth;
       el.classList.add(q.price > prev ? 'flash-up' : 'flash-down');
     }
-    const cp = q.change_pct ?? 0;
-    $('chg').textContent = `${cp >= 0 ? '+' : ''}${cp.toFixed(2)}% ${d.asset_class === 'crypto' ? '24h' : 'today'}`;
+    const cp = q.change_pct;
+    $('chg').textContent = cp == null ? 'Change unavailable' : `${cp >= 0 ? '+' : ''}${cp.toFixed(2)}% ${d.asset_class === 'crypto' ? '24h' : 'today'}`;
     $('chg').className = `chg ${cp >= 0 ? 'up' : 'down'}`;
-    $('live').innerHTML = `<i class="dot"></i>Live from ${esc(q.source)}${q.market ? `, ${esc(q.market)}` : ''}, ${esc(q.as_of || new Date().toLocaleTimeString())}`;
-    const last = d.ohlcv[d.ohlcv.length - 1];
-    const step = d.ohlcv.length > 1 ? last.t - d.ohlcv[d.ohlcv.length - 2].t : 86400;
-    const f = state.forming ?? { t: last.t + step, o: last.c, h: Math.max(last.c, q.price), l: Math.min(last.c, q.price), c: q.price, v: 0 };
-    f.h = Math.max(f.h, q.price); f.l = Math.min(f.l, q.price); f.c = q.price;
-    state.forming = f;
-    drawChart([...d.ohlcv, f], d.proba_history);
+    const age = q.event_ts ? Date.now() / 1000 - q.event_ts : Infinity;
+    const fresh = age >= -60 && age <= (d.asset_class === 'crypto' ? 180 : 1200);
+    $('live').innerHTML = `<i class="dot ${fresh ? '' : 'off'}"></i>${fresh ? 'Latest quote' : 'Delayed / unverified quote'} from ${esc(q.source)}${q.market ? `, ${esc(q.market)}` : ''}, ${esc(q.as_of || 'exchange time unavailable')}. Chart: closed bars.`;
+    // A polled last trade cannot reconstruct exchange OHLCV. Keep candles factual.
+    drawChart(d.ohlcv, d.proba_history);
   } catch (e) {
     const offline = /No internet/i.test(e.message);
     if (offline) setStatus('offline, retrying', 'err');
     $('live').innerHTML = `<i class="dot off"></i>${offline ? 'Offline: no internet connection. Retrying automatically' : `Live price unavailable (${esc(e.message).slice(0, 90)})`}. Showing the last close.`;
-  }
+  } finally { quoteBusy = false; }
 }
 
 // ---------------------------------------------------------------- main load
@@ -194,7 +210,8 @@ function showError(msg) {
     'mtfTable', 'learnKinds', 'learnMisses', 'learnCal', 'learnSkill'].forEach(id => $(id).innerHTML = '');
   ['mtfVerdict', 'learnSummary'].forEach(id => $(id).textContent = '');
   $('verdict').textContent = '—';
-  ['candles', 'calib', 'equity'].forEach(id => { const c = $(id); c.getContext('2d').clearRect(0, 0, c.width, c.height); });
+  drawChart([], []);
+  ['calib', 'equity'].forEach(id => { const c = $(id); c.getContext('2d').clearRect(0, 0, c.width, c.height); });
 }
 
 function paint3d(d) {
@@ -231,7 +248,7 @@ function render(d) {
     ['Volatility', `${pct(s.realized_vol, 0)} now, ${pct(s.target_vol, 0)} target`], ['Account risk if stopped', pct(s.account_risk_pct, 2)]];
   $('levels').innerHTML = lv.map(([k, x]) => `<div class="lv"><small>${k}</small><b>${x}</b></div>`).join('');
 
-  drawChart(state.forming ? [...d.ohlcv, state.forming] : d.ohlcv, d.proba_history);
+  drawChart(d.ohlcv, d.proba_history);
 
   const edge = v.accuracy - v.baseline_accuracy;
   $('valKpis').innerHTML = [
@@ -248,10 +265,11 @@ function render(d) {
   $('btTag').textContent = `trend core, long or flat, ${b.config.cost_bps} bps costs, ${pct(b.config.target_vol, 0)} vol target`;
   equityChart($('equity'), b.equity);
   const rows = [['CAGR', 'cagr', pct], ['Sharpe', 'sharpe', num], ['Sortino', 'sortino', num], ['Max drawdown', 'max_drawdown', x => pct(x, 0)],
-    ['Volatility', 'volatility', x => pct(x, 0)], ['Hit rate', 'hit_rate', pct], ['Profit factor', 'profit_factor', num],
-    ['Time in market', 'exposure', x => pct(x, 0)], ['Chance Sharpe > 0', 'psr', x => pct(x, 0)]];
+    ['Volatility', 'volatility', x => pct(x, 0)], ['Winning bars', 'hit_rate', pct], ['Bar profit factor', 'profit_factor', num],
+    ['Time in market', 'exposure', x => pct(x, 0)], ['IID Sharpe diagnostic', 'psr', x => pct(x, 0)]];
+  const showPerf = (m, key, f) => ['cagr','sharpe','sortino','psr','volatility'].includes(key) && (m?.years ?? 0) < .25 ? 'N/A · short sample' : f(m?.[key]);
   $('btStats').innerHTML = `<tr><td></td><td style="color:${SIG.accent}">Trend core</td><td>Model only</td><td>Blend</td><td>Buy and hold</td></tr>` +
-    rows.map(([k, key, f]) => `<tr><td>${k}</td><td>${f(st[key])}</td><td>${f(b.ml?.[key])}</td><td>${f(b.blend?.[key])}</td><td>${f(bh[key])}</td></tr>`).join('');
+    rows.map(([k, key, f]) => `<tr><td>${k}</td><td>${showPerf(st, key, f)}</td><td>${showPerf(b.ml, key, f)}</td><td>${showPerf(b.blend, key, f)}</td><td>${showPerf(bh, key, f)}</td></tr>`).join('');
 
   const r = d.regime;
   $('regime').innerHTML = [['Trend', r.trend, r.trend === 'uptrend' ? 'up' : r.trend === 'downtrend' ? 'down' : 'amber'],
@@ -452,7 +470,7 @@ function renderLearning(d) {
   const c = d.calibration || {};
   $('learnCal').innerHTML = c.applied ? [
     ['Raw model P(up)', pct(c.raw), 'before calibration'], ['Calibrated P(up)', pct(c.calibrated), 'what the bot now uses'],
-    ['Error before', num(c.brier_raw, 3), 'Brier score'], ['Error after', num(c.brier_cal, 3), `${c.n.toLocaleString()} past predictions`],
+    ['Error before', num(c.brier_raw, 3), 'Brier score'], ['Error after', num(c.brier_cal, 3), `${c.test_n ?? c.n} chronological holdout predictions`],
   ].map(([k, v, s]) => `<div class="kpi"><small>${k}</small><b>${v}</b><i>${s}</i></div>`).join('')
     : `<div class="empty">Not calibrated yet: ${esc(c.reason || 'not enough history')}.</div>`;
   const j = d.journal;
@@ -544,7 +562,7 @@ $('mkTable').onclick = e => {
     mk.sort = k; return loadMarkets(true);
   }
   const tr = e.target.closest('tr[data-s]');
-  if (tr && !tr.classList.contains('na')) { state.symbol = tr.dataset.s; state.interval = '1d'; load(); scrollTo({ top: 0, behavior: 'smooth' }); }
+  if (tr && !tr.classList.contains('na')) { state.symbol = tr.dataset.s; state.interval = '1d'; load(); scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' }); }
 };
 
 // ---------------------------------------------------------------- breaking news
@@ -733,7 +751,7 @@ function setView(v, push = true) {
 $('views').onclick = e => { const v = e.target.dataset.view; if (v) setView(v); };
 document.addEventListener('click', e => {
   const g = e.target.closest('[data-goto]');
-  if (g) { setView(g.dataset.goto); scrollTo({ top: $('views').offsetTop - 10, behavior: 'smooth' }); }
+  if (g) { setView(g.dataset.goto); scrollTo({ top: $('views').offsetTop - 10, behavior: reduceMotion ? 'auto' : 'smooth' }); }
 });
 addEventListener('hashchange', () => setView(location.hash.slice(1), false));
 setView(location.hash.slice(1) || 'overview', false);
@@ -742,7 +760,7 @@ setView(location.hash.slice(1) || 'overview', false);
 const rr = v => v == null ? '—' : `${v >= 0 ? '+' : ''}${v.toFixed(2)}R`;
 const usd = v => v == null ? '—' : `${v < 0 ? '−' : ''}$${Math.abs(v).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 const DEC = { GO: 'GO', REVIEW_REQUIRED: 'Review first', NO_GO: 'Blocked' };
-const VERDICT = { edge: ['up', 'real edge'], failing: ['down', 'losing: gate blocks it'], losing: ['amber', 'losing: gate reviews it'],
+const VERDICT = { positive: ['amber', 'positive sample; unvalidated'], failing: ['down', 'losing: gate blocks it'], losing: ['amber', 'losing: gate reviews it'],
   unproven: ['amber', 'no clear edge yet'], 'too few': ['', 'collecting trades'] };
 let paperTimer = null;
 
@@ -752,6 +770,15 @@ async function loadPaper() {
   try { p = await api('/api/paper', 20000); }
   catch (err) { $('paperKpis').innerHTML = `<p class="err">${esc(err.message)}</p>`; return; }
   const a = p.account;
+  const perf = p.performance;
+  $('paperAudit').textContent = 'Detailed cost and drawdown statistics unavailable.';
+  if (perf) $('paperAudit').innerHTML = `<p><b>Separate books, separate conclusions.</b> Shadow results are unconstrained research, not account returns.</p><div class="table-wrap"><table class="scan"><thead><tr><th>Book</th><th>Closed</th><th>Net P&L</th><th>Average win</th><th>Average loss</th><th>Expectancy / trade</th><th>Modeled costs</th><th>Realized drawdown</th></tr></thead><tbody>${Object.entries(perf.books).map(([book,m]) => `<tr><td>${esc(book)}</td><td>${m.n}</td><td>${usd(m.pnl)}</td><td>${usd(m.average_win)}</td><td>${usd(m.average_loss)}</td><td>${usd(m.expectancy)}</td><td>${usd(m.cost)}</td><td>${pct(m.realized_max_drawdown)}</td></tr>`).join('')}</tbody></table></div><p>Drawdown uses closed trades only and omits open-position risk. Shadow drawdown has no shared capital basis. Marked portfolio statistics appear below when sufficient observations exist. Legacy regime: unknown. ${p.voided} trades have missing-data exclusions.</p>`;
+
+  const portfolio = p.portfolio;
+  if (portfolio) {
+    const m = portfolio.metrics, latest = portfolio.latest;
+    $('paperAudit').insertAdjacentHTML('beforeend', `<div class="kpis"><div class="kpi"><small>Marked equity · after estimated costs</small><b>${usd(latest?.equity)}</b></div><div class="kpi"><small>Marked drawdown · continuous segment</small><b>${pct(m.max_drawdown)}</b></div><div class="kpi"><small>Portfolio Sharpe</small><b>${m.sharpe == null ? 'Not enough evidence' : num(m.sharpe)}</b></div></div><p>${esc(m.note)} ${portfolio.total_marks} marks; ${portfolio.incomplete_marks} incomplete. ${esc(portfolio.note)}</p>`);
+  }
   $('paperAuto').checked = !!p.auto;
   $('paperTag').textContent = p.desk.running ? `desk running: ${p.desk.stage}` :
     p.auto ? `autopilot on, every ${p.every_minutes} min${p.last_run ? `; last ${new Date(p.last_run.at * 1000).toLocaleTimeString()} (${p.last_run.asset})` : ''}` : 'autopilot off';
@@ -759,16 +786,17 @@ async function loadPaper() {
   const kpi = (label, val, cls = '', sub = '') => `<div class="kpi"><small>${label}</small><b class="${cls}">${val}</b>${sub ? `<i>${sub}</i>` : ''}</div>`;
   $('paperKpis').innerHTML = [
     kpi('Balance', usd(a.balance), ret >= 0 ? 'up' : 'down', pct(ret, 2)),
-    kpi('Open P&L', usd(a.unrealised), a.unrealised >= 0 ? 'up' : 'down', `${a.open} open`),
+    kpi('Open P&L · net estimate', usd(portfolio?.latest?.unrealized_net), '', `${a.open} open · fresh marks required`),
     kpi('Closed trades', a.n || 0),
     kpi('Winners', a.n ? pct(a.win_rate, 0) : '—'),
     kpi('Average trade', a.n ? rr(a.avg_r) : '—', a.avg_r > 0 ? 'up' : a.avg_r < 0 ? 'down' : '', 'R = what was risked'),
     kpi('Profit factor', a.profit_factor == null ? '—' : num(a.profit_factor), '', 'gains ÷ losses'),
-    kpi('Worst drawdown', a.n ? pct(a.max_drawdown, 1) : '—'),
+    kpi('Realized drawdown', a.n ? pct(a.max_drawdown, 1) : '—'),
     kpi('Stops / targets', a.n ? `${a.stops} / ${a.targets}` : '—'),
   ].join('');
-  $('paperEquity').hidden = p.equity.length < 2;
-  if (p.equity.length >= 2) equityChart($('paperEquity'), [{ t: p.equity[0].t - 1, s: 1, b: 1 }, ...p.equity]);
+  const equity = portfolio?.equity || [];
+  $('paperEquity').hidden = equity.length < 2;
+  if (equity.length >= 2) equityChart($('paperEquity'), equity);
 
   // Promised vs delivered: the replay's predicted odds against what the demo trades actually did.
   const c = p.calibration, all = [p.account, p.shadow].filter(x => x.n);
@@ -777,12 +805,9 @@ async function loadPaper() {
     `<p class="lead small">Over ${c.n} closed demo trades (both books), before any trade the desk predicted:</p>
     <div class="kpis">
       ${kpi('Target hit: predicted', pct(c.predicted_target, 0))}${kpi('Target hit: actual', pct(c.actual_target, 0), Math.abs(c.actual_target - c.predicted_target) < 0.08 ? 'up' : 'amber')}
-      ${kpi('Average trade: predicted', rr(c.predicted_r))}${kpi('Average trade: actual', rr(c.actual_r), c.actual_r > 0 ? 'up' : 'down', 'after fees and slippage')}
+      ${kpi('Replay: gross estimate', rr(c.predicted_r))}${kpi('Realized: net result', rr(c.actual_r), c.actual_r > 0 ? 'up' : 'down', 'after fees and slippage')}
     </div>
-    <p class="lead small">${c.actual_r > 0 && c.actual_r >= c.predicted_r - 0.1 ? 'So far the signals are delivering roughly what they promise.'
-      : c.actual_r > 0 ? 'Profitable, but below what the replay promised: treat its numbers as optimistic.'
-      : 'So far the signals are <b>not</b> making money after costs. The gate tightens automatically as setups prove themselves losers.'}
-      ${n < 30 ? ' This is still a small sample: under 30 trades, luck dominates.' : ''}</p>`;
+    <p class="lead small">Replay uses gross price-risk units; realized results include costs and fill risk. These are not a calibrated probability or a like-for-like return comparison. Overlapping trades and small samples cannot establish an edge.</p>`;
 
   $('paperGate').textContent = p.gate_verdict;
   $('paperDecisions').innerHTML = `<thead><tr><th>Gate said</th><th>Closed</th><th>Winners</th><th>Average</th><th>Total</th></tr></thead><tbody>${
@@ -936,7 +961,7 @@ document.querySelector('main').addEventListener('click', async e => {
   try {
     if (b.dataset.reset) {
       showLink('Password reset link.', await apiPost('/api/auth/reset', { user_id: +b.dataset.reset }));
-      scrollTo({ top: 0, behavior: 'smooth' });
+      scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
     } else if (b.dataset.dis) {
       if (b.dataset.to === '1' && !confirm('Disable this account? They are signed out immediately.')) return;
       await apiPost('/api/auth/disable', { user_id: +b.dataset.dis, disabled: b.dataset.to === '1' });
@@ -975,7 +1000,7 @@ $('customSym').oninput = e => {  // picking from the autocomplete list analyses 
 $('scan').onclick = e => {
   const tr = e.target.closest('tr[data-s]'); if (!tr) return;
   Object.assign(state, { symbol: tr.dataset.s, asset: tr.dataset.a, interval: tr.dataset.i, horizon: +tr.dataset.h });
-  load(); scrollTo({ top: 0, behavior: 'smooth' });
+  load(); scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
 };
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => state.last && render(state.last), 200); });
 

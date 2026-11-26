@@ -4,6 +4,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
@@ -22,8 +23,16 @@ class Journal(unittest.TestCase):
         self.saved = (D.CACHE_DIR, D.DEMO)
         D.CACHE_DIR = tempfile.mkdtemp()
         D.DEMO = False
+        # Historical fixtures must simulate their actual issue time, not today's wall clock.
+        original = J.log
+        def historical(*args, **kwargs):
+            with patch('engine.journal.time.time', return_value=args[4] + D.INTERVAL_SECONDS.get(args[3][4:] if args[3].startswith('mtf_') else args[2], 86400)):
+                return original(*args, **kwargs)
+        self.log_patch = patch.object(J, 'log', historical)
+        self.log_patch.start()
 
     def tearDown(self):
+        self.log_patch.stop()
         D.CACHE_DIR, D.DEMO = self.saved
 
     def test_log_resolve_and_score(self):
@@ -63,12 +72,13 @@ class Journal(unittest.TestCase):
         idx = pd.date_range("2026-01-01", periods=10, freq="D", tz="UTC")
         closes = pd.Series(np.linspace(100, 90, 10), index=idx)          # market falls
         t0 = int(idx[0].timestamp())
-        J.log("SNC", "crypto", "1d", "mtf_1h", t0, 86400, 100.0, score=0.9, label="STRONG LONG")   # old rule: wrong
+        J.log("SNC", "crypto", "1d", "mtf_1h", t0 - 86400, 86400, 100.0, score=0.9, label="STRONG LONG")   # old rule: wrong
         self.assertIsNone(J.policy_since())
         _t.sleep(0.01)
         J.log("SNC", "crypto", "1d", "mtf_15m", t0, 86400, 100.0, score=0.0, label="NO EDGE")      # marks the switch
         J.log("SNC", "crypto", "1d", "mtf_30m", t0, 86400, 100.0, score=-0.7, label="SHORT (pullback)")  # new rule: right
         J.resolve_with("SNC", "crypto", "1d", closes)
+        J._db().execute("UPDATE predictions SET created=created+1 WHERE symbol='SNC' AND kind='mtf_30m'")
         since = J.policy_since()
         self.assertIsNotNone(since)
         new = {k["kind"]: k for k in J.track_record("crypto", since=since)["kinds"]}
@@ -106,7 +116,8 @@ class Journal(unittest.TestCase):
         skill = {f["factor"]: f for f in J.factor_skill("crypto")}
         self.assertGreater(skill["good"]["ic"], 0.5)
         self.assertLess(abs(skill["noise"]["ic"]), 0.15)
-        w = J.learned_weights("crypto")
+        self.assertEqual(J.learned_weights("crypto"), {})
+        w = J.candidate_weights("crypto")
         self.assertGreater(w["good"], 1.3)          # proven factor gets more weight
         self.assertLess(abs(w["noise"] - 1), 0.4)   # noise stays near neutral
 

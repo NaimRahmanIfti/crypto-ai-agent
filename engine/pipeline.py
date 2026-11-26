@@ -21,7 +21,7 @@ from .macro import crypto_regime_peek, macro_peek
 from .news import headlines
 from .signals import regime, trade_plan
 
-COST_BPS = {"crypto": 10.0, "stock": 3.0}  # round-trip-ish fees + slippage per unit turnover
+COST_BPS = {"crypto": 15.0, "stock": 5.0}  # per side, consistent with the paper trader
 TARGET_VOL = {"crypto": 0.40, "stock": 0.15}
 BENCH = {"crypto": "BTC", "stock": "SPY"}
 
@@ -34,22 +34,15 @@ def _safe(fn):
     except Exception as e:  # macro context is optional - never fail the analysis over it
         print(f"{fn.__name__}: {e}")
         return None
-_locks: dict = {}
-_glock = threading.Lock()
+from .work_cache import WorkCache
+_analysis_work = WorkCache(capacity=128, workers=max(1, int(os.environ.get('QUANT_ANALYSIS_WORKERS', '2'))))
 
 
 def analyze(symbol: str, asset_class: str, interval: str = "1d", horizon: int = 1,
             bars: int = 5000, ttl: float = 300) -> dict:
-    key = (symbol.upper(), asset_class, interval, horizon)
-    with _glock:
-        lock = _locks.setdefault(key, threading.Lock())
-    with lock:  # one computation per key at a time; others wait for the cached result
-        hit = _cache.get(key)
-        if hit and time.time() - hit[0] < ttl:
-            return hit[1]
-        out = _analyze(*key, bars=bars)
-        _cache[key] = (time.time(), out)
-        return out
+    # Bars and demo mode must not collide with a different analysis request.
+    key = (symbol.upper(), asset_class, interval, horizon, bars, D.DEMO)
+    return _analysis_work.run(key, ttl, lambda: _analyze(*key[:4], bars=bars))
 
 
 BAR_S = D.INTERVAL_SECONDS
@@ -147,18 +140,22 @@ def _analyze(symbol: str, asset_class: str, interval: str, horizon: int, bars: i
     cfg = ModelConfig(horizon=horizon, min_train=min(750, int(len(df) * 0.4)),
                       step=max(20, len(df) // 60))
     wf, p_raw, importance = _model_results(symbol, asset_class, interval, horizon, df, X, fwd, cfg)
-    p_now, calibration = calibrate(wf.proba, wf.fwd, p_raw)
+    p_now, calibration = calibrate(wf.proba, wf.fwd, p_raw, horizon=horizon)
 
     bt_cfg = BacktestConfig(horizon=horizon, cost_bps=COST_BPS[asset_class], mode="long_only",
                             target_vol=TARGET_VOL[asset_class], bars_per_year=inst.bars_per_year)
     idx = wf.proba.index
     trend = trend_position(df["close"])
     gate = (wf.proba >= 0.48).astype(float)  # ML "bear gate": flat when the model is bearish
-    bt = backtest_positions(trend.reindex(idx).fillna(0), df["close"], bt_cfg)          # core strategy
-    bt_ml = run_backtest(wf.proba, df["close"], bt_cfg)                                  # ML long/flat
-    bt_blend = backtest_positions(0.5 * trend.reindex(idx).fillna(0) + 0.5 * gate, df["close"], bt_cfg)
+    bt = backtest_positions(trend.reindex(idx).fillna(0), df["close"], bt_cfg, df['open'])
+    bt_ml = run_backtest(wf.proba, df["close"], bt_cfg, df['open'])
+    bt_blend = backtest_positions(0.5 * trend.reindex(idx).fillna(0) + 0.5 * gate, df["close"], bt_cfg, df['open'])
 
     plan = trade_plan(df, p_now, float(trend.iloc[-1]), wf.metrics, TARGET_VOL[asset_class], inst.bars_per_year)
+    fresh = D.freshness(asset_class, interval, df.index[-1].timestamp())
+    if not fresh['fresh']:
+        plan.update(action='WAIT — STALE DATA', tone='neutral', exposure=0.0, account_risk_pct=0.0,
+                    reason='Historical bars are stale. Refresh the feed before considering a new trade.')
     recent = wf.proba.iloc[-250:]
     analysis = analyst_report(df, bench_df, plan, wf.metrics, p_now, asset_class, interval,
                               inst.bars_per_year, news_future.result(),

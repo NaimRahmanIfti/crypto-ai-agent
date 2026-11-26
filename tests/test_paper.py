@@ -6,6 +6,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
@@ -26,6 +27,7 @@ def signal(decision="GO", price=100.0, stop=95.0, target=110.0, shares=10, asset
     s.set("entry", price, "t").set("stop", stop, "t").set("target_1", target, "t").set("shares", shares, "t")
     s.set("planned_risk", abs(price - stop) * shares, "t").set("position_value", price * shares, "t")
     s.set("expected_r", 0.2, "t").set("p_target", 0.4, "t")
+    s.context["chart_freshness"] = {"fresh": True}
     s.gate = {"decision": decision, "reasons": ["test"]}
     return s
 
@@ -47,7 +49,7 @@ class Paper(unittest.TestCase):
         self.price = 100.0
         self.bars = None
         self.bars_tf = []
-        self.paper = PaperAgent(lambda sym, asset: {"price": self.price},
+        self.paper = PaperAgent(lambda sym, asset: {"price": self.price, "event_ts": time.time()},
                                 lambda sym, asset, tf="1h": self.bars_tf.append(tf) or self.bars)
 
     def tearDown(self):
@@ -79,7 +81,7 @@ class Paper(unittest.TestCase):
         self.assertEqual((t["status"], t["exit_reason"], t["exit"]), ("CLOSED", "target", 110.0))
         cost = P.COST["crypto"] * 10 * (100 + 110)
         self.assertAlmostEqual(t["pnl"], 100 - cost, places=2)
-        self.assertAlmostEqual(t["r"], (100 - cost) / 50, places=3)
+        self.assertAlmostEqual(t["r"], (100 - cost) / 52.925, places=3)
 
     def test_bar_touching_both_stop_and_target_counts_as_stop(self):
         self.paper.take([signal()])
@@ -156,19 +158,20 @@ class Paper(unittest.TestCase):
         self.paper.check()
         t = self.only()
         self.assertEqual((t["status"], t["exit_reason"], t["exit"]), ("CLOSED", "time", 102.0))
-        self.assertAlmostEqual(t["closed"], t["until"])
+        self.assertAlmostEqual(t["closed"], t["until"] + 1, delta=1e-5)
+        self.assertTrue(t["plan"]["ambiguous_expiry_bar"])
 
-    def test_repair_voids_late_time_exits_already_recorded(self):
+    def test_check_preserves_historical_time_exits(self):
         base = {"asset": "crypto", "side": "LONG", "setup": "pullback_5m", "timeframe": "5m", "decision": "REVIEW_REQUIRED",
                 "book": "shadow", "status": "CLOSED", "created": 0, "opened": 0, "until": 7200, "planned_risk": 50,
                 "fill": 100, "exit": 90, "exit_reason": "time", "plan": {}, "reasons": []}
         self.paper._save(base | {"id": "late", "symbol": "SOL", "closed": 7200 + 12 * 3600, "r": -3.1, "pnl": -155})
         self.paper._save(base | {"id": "ok", "symbol": "ETH", "closed": 7200 + 300, "r": -0.4, "pnl": -20})
-        self.paper.check()                                      # the first check runs the clean-up once
+        self.paper.check()                                      # normal checks never rewrite closed history
         st = {t["id"]: t["status"] for t in self.paper._rows()}
-        self.assertEqual(st, {"late": "VOID", "ok": "CLOSED"})
-        self.assertEqual(self.paper.record("pullback_5m", "crypto")["n"], 1)
-        self.assertEqual(self.paper.setting("repaired_late_time_exits")["voided"], 1)
+        self.assertEqual(st, {"late": "CLOSED", "ok": "CLOSED"})
+        self.assertEqual(self.paper.record("pullback_5m", "crypto")["n"], 2)
+        self.assertIsNone(self.paper.setting("repaired_late_time_exits"))
 
     def test_short_side(self):
         self.paper.take([signal(side="SHORT", stop=105.0, target=90.0)])
@@ -180,7 +183,7 @@ class Paper(unittest.TestCase):
         self.assertGreater(t["pnl"], 0)
 
     def test_breakout_waits_for_its_pivot_then_cancels(self):
-        s = signal(setup="breakout_20d", tf="1d", price=105.0, stop=95.0, target=125.0)
+        s = signal(setup="breakout_20d", tf="1d", price=105.0, stop=95.0, target=125.0, shares=9)
         s.context["execution_mode"] = "pre_place stop-limit at the pivot"
         self.paper.take([s])
         self.assertEqual(self.only()["status"], "PENDING")
@@ -191,7 +194,7 @@ class Paper(unittest.TestCase):
         self.assertEqual(self.only()["status"], "CANCELLED")
 
     def test_breakout_fills_when_high_reaches_pivot(self):
-        s = signal(setup="breakout_20d", tf="1d", price=105.0, stop=95.0, target=125.0)
+        s = signal(setup="breakout_20d", tf="1d", price=105.0, stop=95.0, target=125.0, shares=9)
         s.context["execution_mode"] = "pre_place stop-limit at the pivot"
         self.paper.take([s])
         t = self.only()
@@ -214,20 +217,22 @@ class Paper(unittest.TestCase):
         for i in range(6):                                        # each risks $50; heat limit is 4% of $10k = $400
             s = signal(shares=10); s.symbol = f"S{i}"; sigs.append(s)
         big = signal(shares=80); big.symbol = "BIG"               # risks $400 alone
+        self.paper.mark_equity()
         self.paper.take(sigs + [big])
         books = {t["symbol"]: t["book"] for t in self.paper._rows()}
         self.assertEqual(books["BIG"], "shadow")
-        self.assertTrue(all(books[f"S{i}"] == "account" for i in range(6)))
+        self.assertTrue(all(books[f"S{i}"] == "account" for i in range(5)))
+        self.assertEqual(books["S5"], "shadow")
 
     def _history(self, rs, setup="reversal_1h"):
         for i, r in enumerate(rs):
             self.paper._save({"id": f"h{i}", "symbol": f"H{i}", "asset": "crypto", "side": "LONG", "setup": setup,
                               "decision": "GO", "book": "account", "status": "CLOSED", "created": i, "closed": i + 1,
                               "planned_risk": 50, "r": r, "pnl": r * 50, "exit_reason": "stop" if r < 0 else "target",
-                              "plan": {}, "reasons": []})
+                              "plan": {"policy_version": P.POLICY_VERSION}, "timeframe": "1h", "reasons": []})
 
     def test_losing_setup_goes_to_review_then_gets_blocked(self):
-        gate = GateAgent(quote_fn=lambda sym, asset: {"price": 100.0}, paper=self.paper)
+        gate = GateAgent(quote_fn=lambda sym, asset: {"price": 100.0, "event_ts": time.time()}, paper=self.paper)
         R = C.load()
         self._history([-1.0, -1.0, 0.5] * 7)                      # 21 trades, avg -0.5R
         g = gate.check(signal(), R)
@@ -237,9 +242,9 @@ class Paper(unittest.TestCase):
         self.assertEqual(gate.check(signal(), R)["decision"], "NO_GO")
 
     def test_winning_setup_is_not_held_back(self):
-        gate = GateAgent(quote_fn=lambda sym, asset: {"price": 100.0}, paper=self.paper)
+        gate = GateAgent(quote_fn=lambda sym, asset: {"price": 100.0, "event_ts": time.time()}, paper=self.paper)
         self._history([1.5, -1.0, 1.5] * 10)
-        self.assertEqual(self.paper.record("reversal_1h", "crypto")["verdict"], "edge")
+        self.assertEqual(self.paper.record("reversal_1h", "crypto")["verdict"], "positive")
         self.assertEqual(gate.check(signal(), C.load())["decision"], "GO")
 
     def test_stats_report_account_gate_and_calibration(self):
@@ -268,7 +273,8 @@ class Paper(unittest.TestCase):
         self.assertAlmostEqual(t["until"] - t["opened"], 14 * 86400, delta=1)
 
     def test_stock_day_trade_is_flat_by_close(self):
-        self.paper.take([signal(asset="stock", tf="15m", setup="breakout_15m")])
+        with patch("time.time", return_value=pd.Timestamp("2026-11-19 16:00Z").timestamp()):
+            self.paper.take([signal(asset="stock", tf="15m", setup="breakout_15m")])
         t = self.only()
         et = P.datetime.fromtimestamp(t["until"], P.ET)
         self.assertLessEqual((et.hour, et.minute), P.FLAT_BY)
@@ -279,27 +285,27 @@ class Paper(unittest.TestCase):
             self.paper._save({"id": f"s{i}", "symbol": "X", "asset": "crypto", "side": "SHORT", "setup": "breakdown_20d",
                               "timeframe": "1d", "decision": "GO", "book": "account", "status": "CLOSED", "created": 9,
                               "closed": 10, "planned_risk": 50, "r": r, "pnl": r * 50, "exit_reason": "target",
-                              "plan": {}, "reasons": []})
+                              "plan": {"policy_version": P.POLICY_VERSION}, "reasons": []})
         styles = {s["style"]: s for s in self.paper.stats()["by_style"]}
         self.assertEqual(styles["swing (1-2 weeks)"]["short"]["n"], 1)
 
     def test_gate_sends_unproven_scalps_and_daily_shorts_to_the_shadow_book(self):
-        gate = GateAgent(quote_fn=lambda sym, asset: {"price": 100.0}, paper=self.paper)
+        gate = GateAgent(quote_fn=lambda sym, asset: {"price": 100.0, "event_ts": time.time()}, paper=self.paper)
         R = C.load()
-        g = gate.check(signal(setup="pullback_1m", tf="1m", stop=90.0, target=120.0), R)
+        g = gate.check(signal(setup="pullback_1m", tf="1m", stop=90.0, target=120.0, shares=9), R)
         self.assertEqual(g["decision"], "REVIEW_REQUIRED")
         self.assertTrue(any("[research] Unproven" in x for x in g["reasons"]))
         g = gate.check(signal(setup="breakdown_20d", tf="1d", side="SHORT", stop=105.0, target=90.0), R)
         self.assertEqual(g["decision"], "REVIEW_REQUIRED")
 
-    def test_unproven_setup_graduates_once_its_record_shows_an_edge(self):
-        gate = GateAgent(quote_fn=lambda sym, asset: {"price": 100.0}, paper=self.paper)
+    def test_unproven_setup_cannot_graduate_on_a_small_correlated_sample(self):
+        gate = GateAgent(quote_fn=lambda sym, asset: {"price": 100.0, "event_ts": time.time()}, paper=self.paper)
         self._history([1.5, -1.0, 1.5] * 10, setup="pullback_1m")
-        g = gate.check(signal(setup="pullback_1m", tf="1m", stop=90.0, target=120.0), C.load())
-        self.assertEqual(g["decision"], "GO")
+        g = gate.check(signal(setup="pullback_1m", tf="1m", stop=90.0, target=120.0, shares=9), C.load())
+        self.assertEqual(g["decision"], "REVIEW_REQUIRED")
 
     def test_gate_flags_stops_too_tight_for_the_fees(self):
-        gate = GateAgent(quote_fn=lambda sym, asset: {"price": 100.0}, paper=self.paper)
+        gate = GateAgent(quote_fn=lambda sym, asset: {"price": 100.0, "event_ts": time.time()}, paper=self.paper)
         g = gate.check(signal(stop=99.7, target=100.45, shares=300), C.load())   # 0.3% stop vs 0.3% round-trip cost
         self.assertTrue(any("Fees and slippage" in x for x in g["reasons"]))
 

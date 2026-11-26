@@ -37,16 +37,19 @@ import requests
 from engine import auth
 from engine import data as D
 from engine import journal, markets, news
+from engine.feeds import HUB
 from engine.macro import calendar, crypto_regime, crypto_regime_peek, macro_peek, macro_snapshot
 from engine.agents import paper as paper_mod
 from engine.agents.orchestrator import Desk
 from engine.mtf import matrix as mtf_matrix
-from engine.pipeline import analyze
+from engine.pipeline import analyze, _analysis_work
+from engine.work_cache import BusyError
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(ROOT, "web")
 REPORT = os.path.join(ROOT, "reports", "evaluation.json")
-INTERVALS = {"crypto": ["1h", "4h", "1d"], "stock": ["1h", "1d"]}
+INTERVALS = {"crypto": ["1m", "3m", "5m", "15m", "30m", "1h", "4h", "1d"],
+             "stock": ["1m", "3m", "5m", "15m", "30m", "1h", "1d"]}
 
 
 def _sources(exts: tuple) -> list[str]:
@@ -272,8 +275,18 @@ class Handler(SimpleHTTPRequestHandler):
                 # whether to offer a one-click reload of the page itself.
                 return self._json({"started_at": STARTED_AT, "py": PY_HASH, "web": WEB_HASH[0],
                                    "reload_error": RELOAD_ERROR[0]})
+            if url.path == "/api/performance":
+                return self._json({"analysis": _analysis_work.status()})
             if url.path == "/api/health":
                 return self._json(D.health())
+            if url.path == '/api/forward':
+                from engine.validation import forward_report
+                return self._json(forward_report(repetitions=200))
+            if url.path == '/api/news/evidence':
+                from engine.news import evidence_report
+                return self._json(evidence_report())
+            if url.path == '/api/feeds':
+                return self._json(HUB.status())
             if url.path == "/api/macro":  # never blocks: the page polls until the build lands
                 m = macro_peek()
                 return self._json(m if m is not None else {
@@ -335,6 +348,13 @@ class Handler(SimpleHTTPRequestHandler):
             if url.path == "/api/quote":
                 return self._json(D.quote(D.Instrument(symbol, asset, "1d")))
             return self._json({"error": "not found"}, 404)
+        except BusyError as e:
+            self.send_response(503)
+            self.send_header("Retry-After", "3")
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps({"error": str(e)}).encode())
+            return
         except D.DataError as e:
             return self._json({"error": f"Market data unavailable: {e}"}, 502)
         except (BrokenPipeError, ConnectionResetError):
@@ -480,16 +500,13 @@ def alerts_loop():
 
 
 def paper_loop():
-    """Demo trading on autopilot: every 5 minutes manage the open paper trades and scan the
-    scalp charts (1m-15m); every paper_every_minutes run the full desk (daily swings, 4h, pairs).
+    """Paper entry scans: check the scalp lane after a 60-second pause; every
+    paper_every_minutes run the full desk. Position management runs separately.
     Crypto always, stocks while the US market is open. Nothing here can place a real order."""
-    time.sleep(90)
+    time.sleep(15)
     last_run = {"crypto": 0.0, "stock": 0.0}
     while True:
         try:
-            for t in DESK.paper.check():
-                print(f"paper: {t['symbol']} {t['setup']} closed at {t['exit_reason']} "
-                      f"{t['r']:+.2f}R (${t['pnl']:+,.2f}, {t['book']})", flush=True)
             every = max(15, agent_rules()["paper_every_minutes"]) * 60
             if DESK.paper.setting("auto", True):
                 for asset in ("crypto", "stock"):
@@ -506,15 +523,33 @@ def paper_loop():
                             print(f"paper: scalp scan on {asset} opened {n} demo trade(s)", flush=True)
         except Exception as e:
             print(f"paper: {type(e).__name__}: {e}", flush=True)
-        time.sleep(300)
+        time.sleep(60)
+
+
+def paper_management_loop():
+    """Manage existing positions independently of expensive signal scans."""
+    while True:
+        try:
+            DESK.paper.check()
+        except Exception as e:
+            print(f"paper management: {type(e).__name__}: {e}", flush=True)
+        time.sleep(10)
+
+
+def equity_loop():
+    """Persist actual marks; missed buckets stay missing, never interpolated."""
+    while True:
+        try:
+            DESK.paper.mark_equity()
+        except Exception as e:
+            print(f"paper equity: {type(e).__name__}: {e}", flush=True)
+        interval = max(10, agent_rules()['equity_mark_seconds'])
+        time.sleep(max(1, interval - time.time() % interval))
 
 
 def resolver_loop():
     """Every 20 minutes, check every due prediction in the journal against what the market did."""
-    try:
-        journal.regrade()  # apply the current grading rules to past calls
-    except Exception as e:
-        print(f"journal regrade: {e}")
+    # Historical grades are immutable on startup. Explicit audited migrations only.
     time.sleep(60)
     while True:
         try:
@@ -552,10 +587,15 @@ if __name__ == "__main__":
               "Copy the whole link, including the part after #. Each restart makes a new link.\n"
               "Or, in a second terminal in this folder:  python3 scripts/admin.py create\n"
               "After that, only the admin can invite people.\n", flush=True)
+    if not D.DEMO and os.environ.get('QUANT_STREAMS', '1') == '1':
+        HUB.start()
     threading.Thread(target=warm_up, daemon=True).start()
     markets.start_scanner()
     threading.Thread(target=code_watcher, daemon=True).start()
     threading.Thread(target=alerts_loop, daemon=True).start()
     threading.Thread(target=resolver_loop, daemon=True).start()
-    threading.Thread(target=paper_loop, daemon=True).start()
+    if os.environ.get('QUANT_PAPER_AUTOSTART', '1') == '1':
+        threading.Thread(target=paper_management_loop, daemon=True).start()
+        threading.Thread(target=equity_loop, daemon=True).start()
+        threading.Thread(target=paper_loop, daemon=True).start()
     srv.serve_forever()

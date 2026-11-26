@@ -45,14 +45,19 @@ def trend_position(close: pd.Series) -> pd.Series:
     return (sum(np.sign(lc - lc.shift(n)) for n in (20, 60, 120)) / 3).clip(lower=0)
 
 
-def run_backtest(p: pd.Series, close: pd.Series, cfg: BacktestConfig) -> dict:
-    return backtest_positions(positions_from_proba(p, cfg), close, cfg)
+def run_backtest(p: pd.Series, close: pd.Series, cfg: BacktestConfig, opens: pd.Series | None = None) -> dict:
+    return backtest_positions(positions_from_proba(p, cfg), close, cfg, opens)
 
 
-def backtest_positions(pos: pd.Series, close: pd.Series, cfg: BacktestConfig) -> dict:
+def backtest_positions(pos: pd.Series, close: pd.Series, cfg: BacktestConfig, opens: pd.Series | None = None) -> dict:
     """pos[t] in [-1, 1] is decided at the close of bar t and earns bar t+1."""
-    close = close.reindex(pos.index.union(close.index)).ffill()
-    r = np.log(close).diff().shift(-1).reindex(pos.index)
+    close = close.sort_index()
+    # At close[t], the first executable price is open[t+1]; hold to open[t+2].
+    # Close-only callers remain a clearly labelled legacy diagnostic, never a fill simulation.
+    execution = opens.reindex(close.index) if opens is not None else close
+    entry = execution.shift(-1) if opens is not None else execution
+    exit_ = execution.shift(-2) if opens is not None else execution.shift(-1)
+    r = np.log(exit_ / entry).reindex(pos.index)
     if cfg.target_vol:
         rv = np.log(close).diff().ewm(span=30, min_periods=10).std().reindex(pos.index) * np.sqrt(cfg.bars_per_year)
         pos = pos * np.clip(cfg.target_vol / rv, 0, cfg.max_leverage)
@@ -63,13 +68,21 @@ def backtest_positions(pos: pd.Series, close: pd.Series, cfg: BacktestConfig) ->
     bench = simple_r
     valid = r.notna()
     strat, bench, pos, turnover = strat[valid], bench[valid], pos[valid], turnover[valid]
+    if len(strat):
+        liquidation = abs(pos.iloc[-1])
+        strat.iloc[-1] -= liquidation * cfg.cost_bps / 1e4
+        turnover.iloc[-1] += liquidation
+        bench.iloc[0] -= cfg.cost_bps / 1e4
+        bench.iloc[-1] -= cfg.cost_bps / 1e4
     eq, beq = (1 + strat).cumprod(), (1 + bench).cumprod()
     return {
         "strategy": perf_stats(strat, pos, turnover, cfg.bars_per_year),
         "buy_hold": perf_stats(bench, pd.Series(1.0, index=bench.index), pd.Series(0.0, index=bench.index), cfg.bars_per_year),
         "equity": [{"t": int(t.timestamp()), "s": float(a), "b": float(b)} for t, a, b in
                    zip(eq.index[::max(1, len(eq) // 600)], eq.values[::max(1, len(eq) // 600)], beq.values[::max(1, len(eq) // 600)])],
-        "trades": trade_list(pos, close.reindex(pos.index)),
+        "trades": trade_list(pos, entry.reindex(pos.index)),
+        "execution": 'next-open to next-open' if opens is not None else 'legacy same-close diagnostic',
+        "trade_list_note": 'Gross directional episodes only; position resizing and costs are reflected in equity, not this list.',
     }
 
 
@@ -83,15 +96,16 @@ def perf_stats(ret: pd.Series, pos: pd.Series, turnover: pd.Series, bpy: int) ->
     vol = ret.std() * np.sqrt(bpy)
     sharpe = ret.mean() / ret.std() * np.sqrt(bpy) if ret.std() > 0 else 0.0
     downside = ret[ret < 0].std() * np.sqrt(bpy)
-    dd = eq / eq.cummax() - 1
-    active = ret[pos.abs() > 1e-9]
+    dd = eq / eq.cummax().clip(lower=1.0) - 1
+    active = ret[(pos.abs() > 1e-9) | (turnover > 0)]
     gains, losses = active[active > 0].sum(), -active[active < 0].sum()
     return {
         "total_return": float(eq.iloc[-1] - 1), "cagr": float(cagr), "volatility": float(vol),
         "sharpe": float(sharpe), "sortino": float(ret.mean() * bpy / downside) if downside > 0 else 0.0,
         "max_drawdown": float(dd.min()), "calmar": float(cagr / -dd.min()) if dd.min() < 0 else 0.0,
         "hit_rate": float((active > 0).mean()) if len(active) else 0.0,
-        "profit_factor": float(gains / losses) if losses > 0 else 0.0,
+        "profit_factor": float(gains / losses) if losses > 0 else None,
+        "metric_unit": 'bar returns, not completed trades',
         "exposure": float((pos.abs() > 1e-9).mean()), "avg_gross": float(pos.abs().mean()),
         "turnover_per_year": float(turnover.sum() / years), "years": float(years),
         "psr": probabilistic_sharpe(ret),

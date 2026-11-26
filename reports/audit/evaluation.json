@@ -1,0 +1,1457 @@
+{
+  "baseline_commit": "bc62dde37cd9ca4d4ca9ce65063c7c7b70f8b2d4",
+  "method": "Purged walk-forward, fixed defaults, long/flat ML; no benchmark features; identical predictions in both executions.",
+  "limitations": [
+    "Previously researched historical sample, not a pristine strategy holdout.",
+    "Next-open assumes a fill at that open plus costs; no queue, impact, borrow or funding.",
+    "Unit trade ledger uses one unit per episode; strategy equity uses fractional volatility sizing. Different portfolios, explicitly labelled.",
+    "Annualized statistics for less than three months are hidden in the report; raw diagnostic values remain in JSON and are not reliable estimates.",
+    "Historical paper outcomes cannot be rerun accurately without original ticks/order events."
+  ],
+  "rows": [
+    {
+      "symbol": "BTC",
+      "asset": "crypto",
+      "interval": "1d",
+      "bars": 2500,
+      "provider": "binance",
+      "sha256": "c5476531c4964ffac6ca2f9dee63739c102abd5e0068c019859db7c6e388521a",
+      "test_start": "2023-12-21 00:00:00+00:00",
+      "test_end": "2026-11-16 00:00:00+00:00",
+      "test_bars": 1062,
+      "model": {
+        "n": 1062,
+        "accuracy": 0.504708097928437,
+        "baseline_accuracy": 0.504708097928437,
+        "up_rate": 0.504708097928437,
+        "edge_vs_baseline": 0.0,
+        "auc": 0.5094915158050054,
+        "brier": 0.2537609180749207,
+        "brier_baseline": 0.24997783381389624,
+        "log_loss": 0.7008759485048937,
+        "ic": 0.03080586140202399,
+        "p_value_vs_coinflip": 0.39121553148912536,
+        "p_value_vs_baseline": 0.5122779197436688,
+        "confident": [
+          {
+            "threshold": 0.02,
+            "coverage": 0.8088512241054614,
+            "accuracy": 0.5052386495925495,
+            "n": 859
+          },
+          {
+            "threshold": 0.05,
+            "coverage": 0.5065913370998116,
+            "accuracy": 0.5055762081784386,
+            "n": 538
+          },
+          {
+            "threshold": 0.08,
+            "coverage": 0.2871939736346516,
+            "accuracy": 0.521311475409836,
+            "n": 305
+          },
+          {
+            "threshold": 0.12,
+            "coverage": 0.11487758945386065,
+            "accuracy": 0.5901639344262295,
+            "n": 122
+          }
+        ],
+        "calibration": [
+          {
+            "p_mean": 0.3830555848765638,
+            "up_rate": 0.42857142857142855,
+            "n": 49
+          },
+          {
+            "p_mean": 0.42869656311091137,
+            "up_rate": 0.506578947368421,
+            "n": 152
+          },
+          {
+            "p_mean": 0.47365122968986634,
+            "up_rate": 0.51171875,
+            "n": 256
+          },
+          {
+            "p_mean": 0.5252431276611754,
+            "up_rate": 0.5186567164179104,
+            "n": 268
+          },
+          {
+            "p_mean": 0.5724458286285922,
+            "up_rate": 0.48936170212765956,
+            "n": 188
+          },
+          {
+            "p_mean": 0.621015535714868,
+            "up_rate": 0.4588235294117647,
+            "n": 85
+          },
+          {
+            "p_mean": 0.6789685439055261,
+            "up_rate": 0.6,
+            "n": 55
+          }
+        ]
+      },
+      "before": {
+        "total_return": -0.16601970985385694,
+        "cagr": -0.0604888430864442,
+        "volatility": 0.2168075635378088,
+        "sharpe": -0.17861008150600388,
+        "sortino": -0.1688722919965682,
+        "max_drawdown": -0.3466556654355173,
+        "calmar": -0.1744925847683743,
+        "hit_rate": 0.48770491803278687,
+        "profit_factor": 0.9802650730792024,
+        "exposure": 0.4595103578154426,
+        "avg_gross": 0.24012771375767536,
+        "turnover_per_year": 67.85158261706188,
+        "years": 2.9095890410958902,
+        "psr": 0.379945421408199
+      },
+      "after": {
+        "total_return": -0.24477494631798513,
+        "cagr": -0.09197891361328014,
+        "volatility": 0.21688516151540835,
+        "sharpe": -0.3356008171217411,
+        "sortino": -0.31842275416065235,
+        "max_drawdown": -0.36968394811814065,
+        "calmar": -0.24880418552521588,
+        "hit_rate": 0.36891679748822603,
+        "profit_factor": 0.9205135047060046,
+        "metric_unit": "bar returns, not completed trades",
+        "exposure": 0.4595103578154426,
+        "avg_gross": 0.24012771375767536,
+        "turnover_per_year": 67.93565421417422,
+        "years": 2.9095890410958902,
+        "psr": 0.28232993603018197
+      },
+      "double_cost": {
+        "total_return": -0.43878735594964,
+        "cagr": -0.18006896690088714,
+        "volatility": 0.21728860683321533,
+        "sharpe": -0.8039552615913294,
+        "sortino": -0.7693759324924339,
+        "max_drawdown": -0.4830516173439894,
+        "calmar": -0.37277375840490545,
+        "hit_rate": 0.3579277864992151,
+        "profit_factor": 0.8229790179259995,
+        "metric_unit": "bar returns, not completed trades",
+        "exposure": 0.4595103578154426,
+        "avg_gross": 0.24012771375767536,
+        "turnover_per_year": 67.93565421417422,
+        "years": 2.9095890410958902,
+        "psr": 0.08230953891115755
+      },
+      "calibration": {
+        "applied": true,
+        "raw": 0.5,
+        "calibrated": 0.5016044790803389,
+        "brier_raw": 0.2552175995166314,
+        "brier_cal": 0.25075484728912356,
+        "slope": 0.1718565278760173,
+        "n": 1063,
+        "evaluation": "chronological holdout",
+        "train_n": 743,
+        "test_n": 319,
+        "purge": 1
+      },
+      "unit_trade_metrics": {
+        "n": 150,
+        "win_rate": 0.5133333333333333,
+        "average_win": 2081.094309805195,
+        "average_loss": -2314.7656507534257,
+        "profit_factor": 0.9483149510238942,
+        "expectancy": -58.22420433333379,
+        "pnl": -8733.63,
+        "cost": 35868.31,
+        "gross_pnl": 27134.68,
+        "realized_max_drawdown": 1.0171983367871087,
+        "realized_drawdown_dollars": 32791.05,
+        "sharpe": null,
+        "sharpe_note": "Unavailable: a regular portfolio mark-to-market equity series was not recorded.",
+        "statuses": {
+          "CLOSED": 150
+        }
+      },
+      "unit_trade_regimes": {
+        "other": {
+          "n": 80,
+          "win_rate": 0.6,
+          "average_win": 1898.7799163541677,
+          "average_loss": -2896.1996700000013,
+          "profit_factor": 0.9834162692696012,
+          "expectancy": -19.211918187500125,
+          "pnl": -1536.95,
+          "cost": 18424.24,
+          "gross_pnl": 16887.29,
+          "realized_max_drawdown": 0.8316805934662529,
+          "realized_drawdown_dollars": 32391.25,
+          "sharpe": null,
+          "sharpe_note": "Unavailable: a regular portfolio mark-to-market equity series was not recorded.",
+          "statuses": {
+            "CLOSED": 80
+          }
+        },
+        "uptrend": {
+          "n": 70,
+          "win_rate": 0.4142857142857143,
+          "average_win": 2382.856064482758,
+          "average_loss": -1860.9634893902448,
+          "profit_factor": 0.9056785836616896,
+          "expectancy": -102.80967421428657,
+          "pnl": -7196.68,
+          "cost": 17444.07,
+          "gross_pnl": 10247.39,
+          "realized_max_drawdown": 0.9066009095130332,
+          "realized_drawdown_dollars": 27211.13,
+          "sharpe": null,
+          "sharpe_note": "Unavailable: a regular portfolio mark-to-market equity series was not recorded.",
+          "statuses": {
+            "CLOSED": 70
+          }
+        }
+      },
+      "trend_before": {
+        "total_return": 0.4870447217082168,
+        "cagr": 0.1461098467287103,
+        "volatility": 0.2246560835082139,
+        "sharpe": 0.7182414674045867,
+        "sortino": 0.8260407721430124,
+        "max_drawdown": -0.22589457245436362,
+        "calmar": 0.6468054771799715,
+        "hit_rate": 0.5,
+        "profit_factor": 1.1836023462542538,
+        "exposure": 0.5574387947269304,
+        "avg_gross": 0.33169405386127443,
+        "turnover_per_year": 26.20581069011554,
+        "years": 2.9095890410958902,
+        "psr": 0.8949931107040988
+      },
+      "trend_after": {
+        "total_return": 0.4314501646735516,
+        "cagr": 0.13119873924299275,
+        "volatility": 0.2246406795487693,
+        "sharpe": 0.659965125853124,
+        "sortino": 0.7605383695689769,
+        "max_drawdown": -0.23330044895725954,
+        "calmar": 0.5623595660847968,
+        "hit_rate": 0.46825396825396826,
+        "profit_factor": 1.1612779879213146,
+        "metric_unit": "bar returns, not completed trades",
+        "exposure": 0.5574387947269304,
+        "avg_gross": 0.33169405386127443,
+        "turnover_per_year": 26.20581069011554,
+        "years": 2.9095890410958902,
+        "psr": 0.8748908466099459
+      },
+      "annualization_reliable_sample": true
+    },
+    {
+      "symbol": "ETH",
+      "asset": "crypto",
+      "interval": "1d",
+      "bars": 2500,
+      "provider": "binance",
+      "sha256": "216101e8c64158dbc0261450788347c7bfc76b4c93b3e928b536571b272e6286",
+      "test_start": "2023-12-21 00:00:00+00:00",
+      "test_end": "2026-11-16 00:00:00+00:00",
+      "test_bars": 1062,
+      "model": {
+        "n": 1062,
+        "accuracy": 0.5254237288135594,
+        "baseline_accuracy": 0.5084745762711864,
+        "up_rate": 0.5084745762711864,
+        "edge_vs_baseline": 0.016949152542372947,
+        "auc": 0.5359443734922662,
+        "brier": 0.25258632043697676,
+        "brier_baseline": 0.24992818155702387,
+        "log_loss": 0.69874746689166,
+        "ic": 0.072113660328299,
+        "p_value_vs_coinflip": 0.0519154519838995,
+        "p_value_vs_baseline": 0.14136706208684244,
+        "confident": [
+          {
+            "threshold": 0.02,
+            "coverage": 0.871939736346516,
+            "accuracy": 0.5302375809935205,
+            "n": 926
+          },
+          {
+            "threshold": 0.05,
+            "coverage": 0.64030131826742,
+            "accuracy": 0.5323529411764706,
+            "n": 680
+          },
+          {
+            "threshold": 0.08,
+            "coverage": 0.4369114877589454,
+            "accuracy": 0.5366379310344828,
+            "n": 464
+          },
+          {
+            "threshold": 0.12,
+            "coverage": 0.23258003766478344,
+            "accuracy": 0.5910931174089069,
+            "n": 247
+          }
+        ],
+        "calibration": [
+          {
+            "p_mean": 0.3760355066148868,
+            "up_rate": 0.41025641025641024,
+            "n": 39
+          },
+          {
+            "p_mean": 0.42884293808275714,
+            "up_rate": 0.5043478260869565,
+            "n": 115
+          },
+          {
+            "p_mean": 0.47580797720650236,
+            "up_rate": 0.48717948717948717,
+            "n": 156
+          },
+          {
+            "p_mean": 0.5269111791805006,
+            "up_rate": 0.5132743362831859,
+            "n": 226
+          },
+          {
+            "p_mean": 0.5748264525616856,
+            "up_rate": 0.4727272727272727,
+            "n": 220
+          },
+          {
+            "p_mean": 0.6220229012470536,
+            "up_rate": 0.5833333333333334,
+            "n": 168
+          },
+          {
+            "p_mean": 0.6892221985429351,
+            "up_rate": 0.5573770491803278,
+            "n": 122
+          }
+        ]
+      },
+      "before": {
+        "total_return": 0.27514340209087607,
+        "cagr": 0.08712555206954176,
+        "volatility": 0.3074142519629732,
+        "sharpe": 0.42337055404021945,
+        "sortino": 0.5191369113835348,
+        "max_drawdown": -0.35012045102818223,
+        "calmar": 0.24884450997844956,
+        "hit_rate": 0.5037707390648567,
+        "profit_factor": 1.1162426389877445,
+        "exposure": 0.6242937853107344,
+        "avg_gross": 0.3087613990585281,
+        "turnover_per_year": 71.57731679749804,
+        "years": 2.9095890410958902,
+        "psr": 0.7680098735834964
+      },
+      "after": {
+        "total_return": 0.14899307762704028,
+        "cagr": 0.0488914871838797,
+        "volatility": 0.3074514535902128,
+        "sharpe": 0.3069055177946634,
+        "sortino": 0.37842641576904196,
+        "max_drawdown": -0.36396841361377286,
+        "calmar": 0.13432892898162635,
+        "hit_rate": 0.4042027194066749,
+        "profit_factor": 1.0702697086383453,
+        "metric_unit": "bar returns, not completed trades",
+        "exposure": 0.6242937853107344,
+        "avg_gross": 0.3087613990585281,
+        "turnover_per_year": 71.57731679749804,
+        "years": 2.9095890410958902,
+        "psr": 0.701544300837852
+      },
+      "double_cost": {
+        "total_return": -0.15952006852671907,
+        "cagr": -0.05797871120604725,
+        "volatility": 0.30769037061776056,
+        "sharpe": -0.0422744059533141,
+        "sortino": -0.05260068502028314,
+        "max_drawdown": -0.4037370405546957,
+        "calmar": -0.1436051325050337,
+        "hit_rate": 0.39184177997527814,
+        "profit_factor": 0.9908133394228132,
+        "metric_unit": "bar returns, not completed trades",
+        "exposure": 0.6242937853107344,
+        "avg_gross": 0.3087613990585281,
+        "turnover_per_year": 71.57731679749804,
+        "years": 2.9095890410958902,
+        "psr": 0.4713146860532501
+      },
+      "calibration": {
+        "applied": true,
+        "raw": 0.5,
+        "calibrated": 0.49016552471779484,
+        "brier_raw": 0.2509539546348594,
+        "brier_cal": 0.24814874989334987,
+        "slope": 0.395444330277976,
+        "n": 1063,
+        "evaluation": "chronological holdout",
+        "train_n": 743,
+        "test_n": 319,
+        "purge": 1
+      },
+      "unit_trade_metrics": {
+        "n": 146,
+        "win_rate": 0.547945205479452,
+        "average_win": 129.83877912499997,
+        "average_loss": -146.73153075757577,
+        "profit_factor": 1.0725734102328088,
+        "expectancy": 4.8138445205479234,
+        "pnl": 702.82,
+        "cost": 1234.0,
+        "gross_pnl": 1936.82,
+        "realized_max_drawdown": 0.2026772550486292,
+        "realized_drawdown_dollars": 2245.94,
+        "sharpe": null,
+        "sharpe_note": "Unavailable: a regular portfolio mark-to-market equity series was not recorded.",
+        "statuses": {
+          "CLOSED": 146
+        }
+      },
+      "unit_trade_regimes": {
+        "other": {
+          "n": 104,
+          "win_rate": 0.5576923076923077,
+          "average_win": 108.88838310344829,
+          "average_loss": -144.17104532608698,
+          "profit_factor": 0.9522997350150096,
+          "expectancy": -3.041748701923091,
+          "pnl": -316.34,
+          "cost": 795.61,
+          "gross_pnl": 479.27,
+          "realized_max_drawdown": 0.18284233105839118,
+          "realized_drawdown_dollars": 2042.19,
+          "sharpe": null,
+          "sharpe_note": "Unavailable: a regular portfolio mark-to-market equity series was not recorded.",
+          "statuses": {
+            "CLOSED": 104
+          }
+        },
+        "uptrend": {
+          "n": 42,
+          "win_rate": 0.5238095238095238,
+          "average_win": 185.07164136363633,
+          "average_loss": -152.62064725,
+          "profit_factor": 1.3338877089580679,
+          "expectancy": 24.265789642857108,
+          "pnl": 1019.16,
+          "cost": 438.39,
+          "gross_pnl": 1457.55,
+          "realized_max_drawdown": 0.1184547281184883,
+          "realized_drawdown_dollars": 1312.64,
+          "sharpe": null,
+          "sharpe_note": "Unavailable: a regular portfolio mark-to-market equity series was not recorded.",
+          "statuses": {
+            "CLOSED": 42
+          }
+        }
+      },
+      "trend_before": {
+        "total_return": 0.3924022442897128,
+        "cagr": 0.12049690149190662,
+        "volatility": 0.21449786987508043,
+        "sharpe": 0.6367830359149763,
+        "sortino": 0.6692867127601823,
+        "max_drawdown": -0.2794401658772989,
+        "calmar": 0.4312082377764417,
+        "hit_rate": 0.5193798449612403,
+        "profit_factor": 1.1705318816640728,
+        "exposure": 0.4858757062146893,
+        "avg_gross": 0.2091247442163815,
+        "turnover_per_year": 17.127269558998076,
+        "years": 2.9095890410958902,
+        "psr": 0.8653618838447303
+      },
+      "trend_after": {
+        "total_return": 0.3581819439758134,
+        "cagr": 0.11095500908150813,
+        "volatility": 0.21448979830479625,
+        "sharpe": 0.5969202393267269,
+        "sortino": 0.6304448921265009,
+        "max_drawdown": -0.2875566169613115,
+        "calmar": 0.3858544806028103,
+        "hit_rate": 0.47377938517179025,
+        "profit_factor": 1.1546832861852563,
+        "metric_unit": "bar returns, not completed trades",
+        "exposure": 0.4858757062146893,
+        "avg_gross": 0.2091247442163815,
+        "turnover_per_year": 17.127269558998076,
+        "years": 2.9095890410958902,
+        "psr": 0.8495467745143717
+      },
+      "annualization_reliable_sample": true
+    },
+    {
+      "symbol": "SPY",
+      "asset": "stock",
+      "interval": "1d",
+      "bars": 2500,
+      "provider": "nasdaq",
+      "sha256": "046dc2d938412f35606cb2479c52ad98aa037c2c6272df8c63547c443c9e149e",
+      "test_start": "2022-08-23 00:00:00+00:00",
+      "test_end": "2026-11-16 00:00:00+00:00",
+      "test_bars": 1062,
+      "model": {
+        "n": 1062,
+        "accuracy": 0.4830508474576271,
+        "baseline_accuracy": 0.5433145009416196,
+        "up_rate": 0.5433145009416196,
+        "edge_vs_baseline": -0.060263653483992485,
+        "auc": 0.4585002412049528,
+        "brier": 0.26052041456539404,
+        "brier_baseline": 0.24812385400817843,
+        "log_loss": 0.7152216248487228,
+        "ic": -0.0029300317679047884,
+        "p_value_vs_coinflip": 0.8718963340230016,
+        "p_value_vs_baseline": 0.9999632877915887,
+        "confident": [
+          {
+            "threshold": 0.02,
+            "coverage": 0.8305084745762712,
+            "accuracy": 0.481859410430839,
+            "n": 882
+          },
+          {
+            "threshold": 0.05,
+            "coverage": 0.596045197740113,
+            "accuracy": 0.4834123222748815,
+            "n": 633
+          },
+          {
+            "threshold": 0.08,
+            "coverage": 0.4199623352165725,
+            "accuracy": 0.5044843049327354,
+            "n": 446
+          },
+          {
+            "threshold": 0.12,
+            "coverage": 0.2184557438794727,
+            "accuracy": 0.47844827586206895,
+            "n": 232
+          }
+        ],
+        "calibration": [
+          {
+            "p_mean": 0.3782355466655432,
+            "up_rate": 0.6071428571428571,
+            "n": 28
+          },
+          {
+            "p_mean": 0.4285266829343698,
+            "up_rate": 0.6901408450704225,
+            "n": 71
+          },
+          {
+            "p_mean": 0.4771960972657568,
+            "up_rate": 0.5777777777777777,
+            "n": 180
+          },
+          {
+            "p_mean": 0.5248338091896546,
+            "up_rate": 0.5261044176706827,
+            "n": 249
+          },
+          {
+            "p_mean": 0.5752234154223864,
+            "up_rate": 0.5263157894736842,
+            "n": 228
+          },
+          {
+            "p_mean": 0.623321933685125,
+            "up_rate": 0.4574468085106383,
+            "n": 188
+          },
+          {
+            "p_mean": 0.6850620481602316,
+            "up_rate": 0.5855855855855856,
+            "n": 111
+          }
+        ]
+      },
+      "before": {
+        "total_return": 0.2838684122693502,
+        "cagr": 0.06108611218190174,
+        "volatility": 0.08617374491850796,
+        "sharpe": 0.7310782309033867,
+        "sortino": 0.9326346296459839,
+        "max_drawdown": -0.0753916730966947,
+        "calmar": 0.810250120110146,
+        "hit_rate": 0.49189985272459497,
+        "profit_factor": 1.2012897630370611,
+        "exposure": 0.6393596986817326,
+        "avg_gross": 0.40583489241183124,
+        "turnover_per_year": 59.71403062375183,
+        "years": 4.214285714285714,
+        "psr": 0.9357291991125456
+      },
+      "after": {
+        "total_return": 0.19634305209094882,
+        "cagr": 0.04345624213324717,
+        "volatility": 0.08719533914970688,
+        "sharpe": 0.5313245323935317,
+        "sortino": 0.690515516242956,
+        "max_drawdown": -0.08964808154258574,
+        "calmar": 0.4847425777048452,
+        "hit_rate": 0.4166666666666667,
+        "profit_factor": 1.1298355936448539,
+        "metric_unit": "bar returns, not completed trades",
+        "exposure": 0.6393596986817326,
+        "avg_gross": 0.40583489241183124,
+        "turnover_per_year": 59.71403062375183,
+        "years": 4.214285714285714,
+        "psr": 0.8650566399150246
+      },
+      "double_cost": {
+        "total_return": 0.05485869704897928,
+        "cagr": 0.012753445385115914,
+        "volatility": 0.08732665564214476,
+        "sharpe": 0.18862519545278358,
+        "sortino": 0.24763771268719664,
+        "max_drawdown": -0.11624223280414492,
+        "calmar": 0.10971438759787103,
+        "hit_rate": 0.4007352941176471,
+        "profit_factor": 1.0437817379968966,
+        "metric_unit": "bar returns, not completed trades",
+        "exposure": 0.6393596986817326,
+        "avg_gross": 0.40583489241183124,
+        "turnover_per_year": 59.71403062375183,
+        "years": 4.214285714285714,
+        "psr": 0.6512763213794942
+      },
+      "calibration": {
+        "applied": true,
+        "raw": 0.5,
+        "calibrated": 0.5643765589142831,
+        "brier_raw": 0.2605611330814089,
+        "brier_cal": 0.24854681340141094,
+        "slope": -0.4192194624481972,
+        "n": 1063,
+        "evaluation": "chronological holdout",
+        "train_n": 743,
+        "test_n": 319,
+        "purge": 1
+      },
+      "unit_trade_metrics": {
+        "n": 137,
+        "win_rate": 0.46715328467153283,
+        "average_win": 7.837402695312497,
+        "average_loss": -6.469870356164388,
+        "profit_factor": 1.0620224502561215,
+        "expectancy": 0.21381924452554443,
+        "pnl": 29.29,
+        "cost": 75.76,
+        "gross_pnl": 105.05,
+        "realized_max_drawdown": 0.007121932249999191,
+        "realized_drawdown_dollars": 71.22,
+        "sharpe": null,
+        "sharpe_note": "Unavailable: a regular portfolio mark-to-market equity series was not recorded.",
+        "statuses": {
+          "CLOSED": 137
+        }
+      },
+      "unit_trade_regimes": {
+        "other": {
+          "n": 50,
+          "win_rate": 0.44,
+          "average_win": 12.111513636363632,
+          "average_loss": -7.291955803571436,
+          "profit_factor": 1.3050256394935178,
+          "expectancy": 1.2455707499999948,
+          "pnl": 62.28,
+          "cost": 25.84,
+          "gross_pnl": 88.11,
+          "realized_max_drawdown": 0.004740315999999984,
+          "realized_drawdown_dollars": 47.4,
+          "sharpe": null,
+          "sharpe_note": "Unavailable: a regular portfolio mark-to-market equity series was not recorded.",
+          "statuses": {
+            "CLOSED": 50
+          }
+        },
+        "uptrend": {
+          "n": 87,
+          "win_rate": 0.4827586206896552,
+          "average_win": 5.598582678571426,
+          "average_loss": -5.958350522222223,
+          "profit_factor": 0.8769782532673975,
+          "expectancy": -0.37914139080459963,
+          "pnl": -32.99,
+          "cost": 49.93,
+          "gross_pnl": 16.94,
+          "realized_max_drawdown": 0.006830807829248212,
+          "realized_drawdown_dollars": 68.44,
+          "sharpe": null,
+          "sharpe_note": "Unavailable: a regular portfolio mark-to-market equity series was not recorded.",
+          "statuses": {
+            "CLOSED": 87
+          }
+        }
+      },
+      "trend_before": {
+        "total_return": 0.3332292623843358,
+        "cagr": 0.07062760236651466,
+        "volatility": 0.08636688915099243,
+        "sharpe": 0.8335044019900509,
+        "sortino": 0.9664193115029732,
+        "max_drawdown": -0.08210515792664919,
+        "calmar": 0.860209080038695,
+        "hit_rate": 0.5509478672985783,
+        "profit_factor": 1.1777941328391515,
+        "exposure": 0.7947269303201506,
+        "avg_gross": 0.6357370774856327,
+        "turnover_per_year": 17.442558937127128,
+        "years": 4.214285714285714,
+        "psr": 0.9537610608392613
+      },
+      "trend_after": {
+        "total_return": 0.3219865003798352,
+        "cagr": 0.06847836702850807,
+        "volatility": 0.08594258534147753,
+        "sharpe": 0.8137968437438027,
+        "sortino": 0.9399786532518264,
+        "max_drawdown": -0.0963732603295997,
+        "calmar": 0.7105535995597723,
+        "hit_rate": 0.5345622119815668,
+        "profit_factor": 1.1731471601898462,
+        "metric_unit": "bar returns, not completed trades",
+        "exposure": 0.7947269303201506,
+        "avg_gross": 0.6357370774856327,
+        "turnover_per_year": 17.442558937127128,
+        "years": 4.214285714285714,
+        "psr": 0.9500742589104544
+      },
+      "annualization_reliable_sample": true
+    },
+    {
+      "symbol": "AAPL",
+      "asset": "stock",
+      "interval": "1d",
+      "bars": 2500,
+      "provider": "nasdaq",
+      "sha256": "2e0773c5648956cd761534b5806eed507865828210240e48431ea2d1242ff6a6",
+      "test_start": "2022-08-24 00:00:00+00:00",
+      "test_end": "2026-11-16 00:00:00+00:00",
+      "test_bars": 1062,
+      "model": {
+        "n": 1062,
+        "accuracy": 0.507532956685499,
+        "baseline_accuracy": 0.5329566854990584,
+        "up_rate": 0.5329566854990584,
+        "edge_vs_baseline": -0.025423728813559365,
+        "auc": 0.5063440385272997,
+        "brier": 0.25698890234581934,
+        "brier_baseline": 0.24891385688091627,
+        "log_loss": 0.708036305480066,
+        "ic": 0.021871507985090112,
+        "p_value_vs_coinflip": 0.32266523730097074,
+        "p_value_vs_baseline": 0.9545234050054755,
+        "confident": [
+          {
+            "threshold": 0.02,
+            "coverage": 0.832391713747646,
+            "accuracy": 0.497737556561086,
+            "n": 884
+          },
+          {
+            "threshold": 0.05,
+            "coverage": 0.6252354048964218,
+            "accuracy": 0.5180722891566265,
+            "n": 664
+          },
+          {
+            "threshold": 0.08,
+            "coverage": 0.4491525423728814,
+            "accuracy": 0.5408805031446541,
+            "n": 477
+          },
+          {
+            "threshold": 0.12,
+            "coverage": 0.2504708097928437,
+            "accuracy": 0.5451127819548872,
+            "n": 266
+          }
+        ],
+        "calibration": [
+          {
+            "p_mean": 0.3119673227695136,
+            "up_rate": 0.5714285714285714,
+            "n": 21
+          },
+          {
+            "p_mean": 0.3825744430776759,
+            "up_rate": 0.5666666666666667,
+            "n": 60
+          },
+          {
+            "p_mean": 0.4269434984359281,
+            "up_rate": 0.5339805825242718,
+            "n": 103
+          },
+          {
+            "p_mean": 0.4776498606237914,
+            "up_rate": 0.5254237288135594,
+            "n": 177
+          },
+          {
+            "p_mean": 0.5240638012269251,
+            "up_rate": 0.502262443438914,
+            "n": 221
+          },
+          {
+            "p_mean": 0.574617132386185,
+            "up_rate": 0.5051020408163265,
+            "n": 196
+          },
+          {
+            "p_mean": 0.6240932066725372,
+            "up_rate": 0.5774647887323944,
+            "n": 142
+          },
+          {
+            "p_mean": 0.7003239428111687,
+            "up_rate": 0.5633802816901409,
+            "n": 142
+          }
+        ]
+      },
+      "before": {
+        "total_return": 0.32695058463341886,
+        "cagr": 0.06942904383156656,
+        "volatility": 0.099061496999809,
+        "sharpe": 0.7271101225705723,
+        "sortino": 0.8203785203405133,
+        "max_drawdown": -0.10098285597709533,
+        "calmar": 0.6875329793337819,
+        "hit_rate": 0.5180921052631579,
+        "profit_factor": 1.2154769375770447,
+        "exposure": 0.5725047080979284,
+        "avg_gross": 0.2730492361832888,
+        "turnover_per_year": 41.51259977491701,
+        "years": 4.214285714285714,
+        "psr": 0.9328672353249077
+      },
+      "after": {
+        "total_return": 0.3194743365142254,
+        "cagr": 0.06799622202802014,
+        "volatility": 0.10237355436407244,
+        "sharpe": 0.6936694017822063,
+        "sortino": 0.7940871095550269,
+        "max_drawdown": -0.11285547089689418,
+        "calmar": 0.6025070959133396,
+        "hit_rate": 0.42119205298013246,
+        "profit_factor": 1.1976569139539162,
+        "metric_unit": "bar returns, not completed trades",
+        "exposure": 0.5725047080979284,
+        "avg_gross": 0.2730492361832888,
+        "turnover_per_year": 41.652131767948454,
+        "years": 4.214285714285714,
+        "psr": 0.9248513641882843
+      },
+      "double_cost": {
+        "total_return": 0.20853891137446978,
+        "cagr": 0.045970589892139646,
+        "volatility": 0.10253830584506216,
+        "sharpe": 0.48944963461659247,
+        "sortino": 0.5648899490719261,
+        "max_drawdown": -0.1170801003165367,
+        "calmar": 0.39264221475600014,
+        "hit_rate": 0.4105960264900662,
+        "profit_factor": 1.1344199716496044,
+        "metric_unit": "bar returns, not completed trades",
+        "exposure": 0.5725047080979284,
+        "avg_gross": 0.2730492361832888,
+        "turnover_per_year": 41.652131767948454,
+        "years": 4.214285714285714,
+        "psr": 0.84435928021855
+      },
+      "calibration": {
+        "applied": true,
+        "raw": 0.5,
+        "calibrated": 0.5300511550257231,
+        "brier_raw": 0.2679888567514159,
+        "brier_cal": 0.2539927017243512,
+        "slope": 0.07957679155226301,
+        "n": 1063,
+        "evaluation": "chronological holdout",
+        "train_n": 743,
+        "test_n": 319,
+        "purge": 1
+      },
+      "unit_trade_metrics": {
+        "n": 148,
+        "win_rate": 0.5608108108108109,
+        "average_win": 4.731700361445782,
+        "average_loss": -4.67530216923077,
+        "profit_factor": 1.2923266060489689,
+        "expectancy": 0.6002465472972968,
+        "pnl": 88.84,
+        "cost": 32.51,
+        "gross_pnl": 121.35,
+        "realized_max_drawdown": 0.00571536535682206,
+        "realized_drawdown_dollars": 57.95,
+        "sharpe": null,
+        "sharpe_note": "Unavailable: a regular portfolio mark-to-market equity series was not recorded.",
+        "statuses": {
+          "CLOSED": 148
+        }
+      },
+      "unit_trade_regimes": {
+        "other": {
+          "n": 67,
+          "win_rate": 0.5970149253731343,
+          "average_win": 5.559918425000001,
+          "average_loss": -3.1519566666666683,
+          "profit_factor": 2.613270757270939,
+          "expectancy": 2.049162791044776,
+          "pnl": 137.29,
+          "cost": 12.31,
+          "gross_pnl": 149.6,
+          "realized_max_drawdown": 0.001415935629619946,
+          "realized_drawdown_dollars": 14.3,
+          "sharpe": null,
+          "sharpe_note": "Unavailable: a regular portfolio mark-to-market equity series was not recorded.",
+          "statuses": {
+            "CLOSED": 67
+          }
+        },
+        "uptrend": {
+          "n": 81,
+          "win_rate": 0.5308641975308642,
+          "average_win": 3.9612649534883695,
+          "average_loss": -5.757679236842105,
+          "profit_factor": 0.7785227071409904,
+          "expectancy": -0.598239728395063,
+          "pnl": -48.46,
+          "cost": 20.2,
+          "gross_pnl": -28.26,
+          "realized_max_drawdown": 0.0074777021603956795,
+          "realized_drawdown_dollars": 74.93,
+          "sharpe": null,
+          "sharpe_note": "Unavailable: a regular portfolio mark-to-market equity series was not recorded.",
+          "statuses": {
+            "CLOSED": 81
+          }
+        }
+      },
+      "trend_before": {
+        "total_return": 0.16368588206012036,
+        "cagr": 0.036625877548693175,
+        "volatility": 0.10029411715386452,
+        "sharpe": 0.40881505634860876,
+        "sortino": 0.460421413778797,
+        "max_drawdown": -0.11020055359615999,
+        "calmar": 0.33235656585639356,
+        "hit_rate": 0.5213204951856947,
+        "profit_factor": 1.0965014930113675,
+        "exposure": 0.684557438794727,
+        "avg_gross": 0.36580530610255063,
+        "turnover_per_year": 12.671047008685303,
+        "years": 4.214285714285714,
+        "psr": 0.7985889332905192
+      },
+      "trend_after": {
+        "total_return": 0.1370978315985656,
+        "cagr": 0.030956078039325652,
+        "volatility": 0.10913313793536775,
+        "sharpe": 0.3341160392214407,
+        "sortino": 0.3364436761936074,
+        "max_drawdown": -0.13933802428176945,
+        "calmar": 0.22216532923365018,
+        "hit_rate": 0.5137976346911958,
+        "profit_factor": 1.0794880907128976,
+        "metric_unit": "bar returns, not completed trades",
+        "exposure": 0.684557438794727,
+        "avg_gross": 0.36580530610255063,
+        "turnover_per_year": 12.810579001716757,
+        "years": 4.214285714285714,
+        "psr": 0.7513597409581009
+      },
+      "annualization_reliable_sample": true
+    },
+    {
+      "symbol": "BTC",
+      "asset": "crypto",
+      "interval": "30m",
+      "bars": 999,
+      "provider": "binance",
+      "sha256": "95180279b9dc4e8f39cc8bd0fddf4b5bdce65bf485c95df70e3692ea7bbd7984",
+      "test_start": "2026-11-11 17:30:00+00:00",
+      "test_end": "2026-11-19 18:30:00+00:00",
+      "test_bars": 387,
+      "model": {
+        "n": 387,
+        "accuracy": 0.49870801033591733,
+        "baseline_accuracy": 0.5503875968992248,
+        "up_rate": 0.4496124031007752,
+        "edge_vs_baseline": -0.051679586563307456,
+        "auc": 0.4995682909718849,
+        "brier": 0.2750423576474746,
+        "brier_baseline": 0.24746109007872122,
+        "log_loss": 0.7519152953078354,
+        "ic": -0.055183645278340576,
+        "p_value_vs_coinflip": 0.5404803603692581,
+        "p_value_vs_baseline": 0.9817159703136428,
+        "confident": [
+          {
+            "threshold": 0.02,
+            "coverage": 0.9121447028423773,
+            "accuracy": 0.48725212464589235,
+            "n": 353
+          },
+          {
+            "threshold": 0.05,
+            "coverage": 0.7364341085271318,
+            "accuracy": 0.5087719298245614,
+            "n": 285
+          },
+          {
+            "threshold": 0.08,
+            "coverage": 0.5581395348837209,
+            "accuracy": 0.48148148148148145,
+            "n": 216
+          },
+          {
+            "threshold": 0.12,
+            "coverage": 0.4134366925064599,
+            "accuracy": 0.475,
+            "n": 160
+          }
+        ],
+        "calibration": [
+          {
+            "p_mean": 0.3185176648434568,
+            "up_rate": 0.42105263157894735,
+            "n": 38
+          },
+          {
+            "p_mean": 0.375001922482308,
+            "up_rate": 0.4411764705882353,
+            "n": 34
+          },
+          {
+            "p_mean": 0.42682412079919874,
+            "up_rate": 0.425531914893617,
+            "n": 47
+          },
+          {
+            "p_mean": 0.47697932277245597,
+            "up_rate": 0.4782608695652174,
+            "n": 46
+          },
+          {
+            "p_mean": 0.5290385311874303,
+            "up_rate": 0.42857142857142855,
+            "n": 56
+          },
+          {
+            "p_mean": 0.572199795895665,
+            "up_rate": 0.5384615384615384,
+            "n": 52
+          },
+          {
+            "p_mean": 0.6258798283904621,
+            "up_rate": 0.45,
+            "n": 40
+          },
+          {
+            "p_mean": 0.7516786595328869,
+            "up_rate": 0.4189189189189189,
+            "n": 74
+          }
+        ]
+      },
+      "before": {
+        "total_return": -0.15227565225703055,
+        "cagr": -0.9994350711332424,
+        "volatility": 0.2575045143728377,
+        "sharpe": -28.90858278277632,
+        "sortino": -28.20563585332264,
+        "max_drawdown": -0.15291246371914247,
+        "calmar": -6.535994822298631,
+        "hit_rate": 0.3397129186602871,
+        "profit_factor": 0.414983126405587,
+        "exposure": 0.5400516795865633,
+        "avg_gross": 0.323036815850546,
+        "turnover_per_year": 2733.276358879612,
+        "years": 0.02208904109589041,
+        "psr": 6.242362918901211e-06
+      },
+      "after": {
+        "total_return": -0.17756267188417152,
+        "cagr": -0.9998565856901648,
+        "volatility": 0.2603357632074704,
+        "sharpe": -33.85504614870068,
+        "sortino": -33.8214537942258,
+        "max_drawdown": -0.17756267188417152,
+        "calmar": -5.631006647288996,
+        "hit_rate": 0.25793650793650796,
+        "profit_factor": 0.3410453908239777,
+        "metric_unit": "bar returns, not completed trades",
+        "exposure": 0.5400516795865633,
+        "avg_gross": 0.323036815850546,
+        "turnover_per_year": 2733.276358879612,
+        "years": 0.02208904109589041,
+        "psr": 2.257702161190013e-07
+      },
+      "double_cost": {
+        "total_return": -0.24887869602887502,
+        "cagr": -0.9999976382630258,
+        "volatility": 0.2747841412304524,
+        "sharpe": -46.995411591221846,
+        "sortino": -49.36520965264845,
+        "max_drawdown": -0.24887869602887502,
+        "calmar": -4.018012205219066,
+        "hit_rate": 0.20634920634920634,
+        "profit_factor": 0.24518590954906008,
+        "metric_unit": "bar returns, not completed trades",
+        "exposure": 0.5400516795865633,
+        "avg_gross": 0.323036815850546,
+        "turnover_per_year": 2733.276358879612,
+        "years": 0.02208904109589041,
+        "psr": 8.352016759601686e-12
+      },
+      "calibration": {
+        "applied": true,
+        "raw": 0.5,
+        "calibrated": 0.44920687738083226,
+        "brier_raw": 0.2547612778231177,
+        "brier_cal": 0.24723841558923174,
+        "slope": -0.0189517806118784,
+        "n": 388,
+        "evaluation": "chronological holdout",
+        "train_n": 270,
+        "test_n": 117,
+        "purge": 1
+      },
+      "unit_trade_metrics": {
+        "n": 43,
+        "win_rate": 0.13953488372093023,
+        "average_win": 293.70056083333264,
+        "average_loss": -551.328597027027,
+        "profit_factor": 0.08638608305427355,
+        "expectancy": -433.41755174418614,
+        "pnl": -18636.95,
+        "cost": 8590.92,
+        "gross_pnl": -10046.03,
+        "realized_max_drawdown": 1.8636954725,
+        "realized_drawdown_dollars": 18636.95,
+        "sharpe": null,
+        "sharpe_note": "Unavailable: a regular portfolio mark-to-market equity series was not recorded.",
+        "statuses": {
+          "CLOSED": 43
+        }
+      },
+      "unit_trade_regimes": {
+        "other": {
+          "n": 43,
+          "win_rate": 0.13953488372093023,
+          "average_win": 293.70056083333264,
+          "average_loss": -551.328597027027,
+          "profit_factor": 0.08638608305427355,
+          "expectancy": -433.41755174418614,
+          "pnl": -18636.95,
+          "cost": 8590.92,
+          "gross_pnl": -10046.03,
+          "realized_max_drawdown": 1.8636954725,
+          "realized_drawdown_dollars": 18636.95,
+          "sharpe": null,
+          "sharpe_note": "Unavailable: a regular portfolio mark-to-market equity series was not recorded.",
+          "statuses": {
+            "CLOSED": 43
+          }
+        }
+      },
+      "trend_before": {
+        "total_return": -0.03975421685302338,
+        "cagr": -0.8406219813842828,
+        "volatility": 0.11375246149845782,
+        "sharpe": -16.086511321446995,
+        "sortino": -5.73419662937358,
+        "max_drawdown": -0.04124197978868471,
+        "calmar": -20.382677691310025,
+        "hit_rate": 0.32558139534883723,
+        "profit_factor": 0.1924933519218664,
+        "exposure": 0.1111111111111111,
+        "avg_gross": 0.061169729647205434,
+        "turnover_per_year": 477.3758793562718,
+        "years": 0.02208904109589041,
+        "psr": 8.146513351039285e-08
+      },
+      "trend_after": {
+        "total_return": -0.04481521031652258,
+        "cagr": -0.8745327806500584,
+        "volatility": 0.11717443905610582,
+        "sharpe": -17.65479325369112,
+        "sortino": -6.462276971135409,
+        "max_drawdown": -0.04581722155080559,
+        "calmar": -19.087425012891945,
+        "hit_rate": 0.25,
+        "profit_factor": 0.1553023481695961,
+        "metric_unit": "bar returns, not completed trades",
+        "exposure": 0.1111111111111111,
+        "avg_gross": 0.061169729647205434,
+        "turnover_per_year": 477.3758793562718,
+        "years": 0.02208904109589041,
+        "psr": 9.680918377823774e-09
+      },
+      "annualization_reliable_sample": false
+    },
+    {
+      "symbol": "BTC",
+      "asset": "crypto",
+      "interval": "1m",
+      "bars": 999,
+      "provider": "binance",
+      "sha256": "15d966bc678073dc14dc1a9470bc7e75cc31ec17431408814187394f1ebfccf6",
+      "test_start": "2026-11-19 01:55:00+00:00",
+      "test_end": "2026-11-19 08:21:00+00:00",
+      "test_bars": 387,
+      "model": {
+        "n": 387,
+        "accuracy": 0.5090439276485789,
+        "baseline_accuracy": 0.5297157622739018,
+        "up_rate": 0.5297157622739018,
+        "edge_vs_baseline": -0.02067183462532296,
+        "auc": 0.5164567140176897,
+        "brier": 0.2599146607741354,
+        "brier_baseline": 0.24911697347248093,
+        "log_loss": 0.7146558274769299,
+        "ic": -0.005804326195057658,
+        "p_value_vs_coinflip": 0.3802069419360407,
+        "p_value_vs_baseline": 0.8067263684750724,
+        "confident": [
+          {
+            "threshold": 0.02,
+            "coverage": 0.875968992248062,
+            "accuracy": 0.5221238938053098,
+            "n": 339
+          },
+          {
+            "threshold": 0.05,
+            "coverage": 0.6563307493540051,
+            "accuracy": 0.5078740157480315,
+            "n": 254
+          },
+          {
+            "threshold": 0.08,
+            "coverage": 0.48320413436692505,
+            "accuracy": 0.5133689839572193,
+            "n": 187
+          },
+          {
+            "threshold": 0.12,
+            "coverage": 0.27648578811369506,
+            "accuracy": 0.5046728971962616,
+            "n": 107
+          }
+        ],
+        "calibration": [
+          {
+            "p_mean": 0.3056806513424807,
+            "up_rate": 0.5111111111111111,
+            "n": 45
+          },
+          {
+            "p_mean": 0.3788563754773652,
+            "up_rate": 0.6,
+            "n": 35
+          },
+          {
+            "p_mean": 0.429431563287495,
+            "up_rate": 0.5208333333333334,
+            "n": 48
+          },
+          {
+            "p_mean": 0.47363072093569875,
+            "up_rate": 0.48214285714285715,
+            "n": 56
+          },
+          {
+            "p_mean": 0.5258189271601132,
+            "up_rate": 0.5064935064935064,
+            "n": 77
+          },
+          {
+            "p_mean": 0.5767362613195889,
+            "up_rate": 0.5081967213114754,
+            "n": 61
+          },
+          {
+            "p_mean": 0.6218544713766827,
+            "up_rate": 0.6111111111111112,
+            "n": 36
+          },
+          {
+            "p_mean": 0.6868408345044684,
+            "up_rate": 0.5862068965517241,
+            "n": 29
+          }
+        ]
+      },
+      "before": {
+        "total_return": -0.08561227872839727,
+        "cagr": -1.0,
+        "volatility": 0.28131172399223114,
+        "sharpe": -431.9079093375655,
+        "sortino": -476.5549578239774,
+        "max_drawdown": -0.08536279533001667,
+        "calmar": -11.71470540689245,
+        "hit_rate": 0.17714285714285713,
+        "profit_factor": 0.1255072493621019,
+        "exposure": 0.45219638242894056,
+        "avg_gross": 0.28635721731613334,
+        "turnover_per_year": 127555.60499011715,
+        "years": 0.0007363013698630137,
+        "psr": 1.2493684430330273e-37
+      },
+      "after": {
+        "total_return": -0.12872836880738414,
+        "cagr": -1.0,
+        "volatility": 0.3821087674650011,
+        "sharpe": -489.5136850983855,
+        "sortino": -532.3112250460392,
+        "max_drawdown": -0.12872836880738414,
+        "calmar": -7.768295436853526,
+        "hit_rate": 0.09649122807017543,
+        "profit_factor": 0.053839875918471336,
+        "metric_unit": "bar returns, not completed trades",
+        "exposure": 0.45219638242894056,
+        "avg_gross": 0.28635721731613334,
+        "turnover_per_year": 128764.04033935032,
+        "years": 0.0007363013698630137,
+        "psr": 1.1237022621488716e-58
+      },
+      "double_cost": {
+        "total_return": -0.24438707810274107,
+        "cagr": -1.0,
+        "volatility": 0.7142639166659992,
+        "sharpe": -532.2871875620795,
+        "sortino": -566.9033661870328,
+        "max_drawdown": -0.24438707810274107,
+        "calmar": -4.091869372813553,
+        "hit_rate": 0.07894736842105263,
+        "profit_factor": 0.0258047531320626,
+        "metric_unit": "bar returns, not completed trades",
+        "exposure": 0.45219638242894056,
+        "avg_gross": 0.28635721731613334,
+        "turnover_per_year": 128764.04033935032,
+        "years": 0.0007363013698630137,
+        "psr": 1.1589147924798836e-89
+      },
+      "calibration": {
+        "applied": true,
+        "raw": 0.5,
+        "calibrated": 0.531316192758969,
+        "brier_raw": 0.2544284700454092,
+        "brier_cal": 0.2480711975852306,
+        "slope": 0.0876085100151222,
+        "n": 388,
+        "evaluation": "chronological holdout",
+        "train_n": 270,
+        "test_n": 117,
+        "purge": 1
+      },
+      "unit_trade_metrics": {
+        "n": 54,
+        "win_rate": 0.0,
+        "average_win": null,
+        "average_loss": -181.4269245370372,
+        "profit_factor": 0.0,
+        "expectancy": -181.4269245370372,
+        "pnl": -9797.05,
+        "cost": 10250.54,
+        "gross_pnl": 453.49,
+        "realized_max_drawdown": 0.9797053925000011,
+        "realized_drawdown_dollars": 9797.05,
+        "sharpe": null,
+        "sharpe_note": "Unavailable: a regular portfolio mark-to-market equity series was not recorded.",
+        "statuses": {
+          "CLOSED": 54
+        }
+      },
+      "unit_trade_regimes": {
+        "other": {
+          "n": 31,
+          "win_rate": 0.0,
+          "average_win": null,
+          "average_loss": -180.76252725806492,
+          "profit_factor": 0.0,
+          "expectancy": -180.76252725806492,
+          "pnl": -5603.64,
+          "cost": 5865.29,
+          "gross_pnl": 261.65,
+          "realized_max_drawdown": 0.5603638345000013,
+          "realized_drawdown_dollars": 5603.64,
+          "sharpe": null,
+          "sharpe_note": "Unavailable: a regular portfolio mark-to-market equity series was not recorded.",
+          "statuses": {
+            "CLOSED": 31
+          }
+        },
+        "uptrend": {
+          "n": 23,
+          "win_rate": 0.0,
+          "average_win": null,
+          "average_loss": -182.32241652173897,
+          "profit_factor": 0.0,
+          "expectancy": -182.32241652173897,
+          "pnl": -4193.42,
+          "cost": 4385.26,
+          "gross_pnl": 191.84,
+          "realized_max_drawdown": 0.41934155799999956,
+          "realized_drawdown_dollars": 4193.42,
+          "sharpe": null,
+          "sharpe_note": "Unavailable: a regular portfolio mark-to-market equity series was not recorded.",
+          "statuses": {
+            "CLOSED": 23
+          }
+        }
+      },
+      "trend_before": {
+        "total_return": -0.01544986256938874,
+        "cagr": -0.9999999993453046,
+        "volatility": 0.2728176250618536,
+        "sharpe": -77.37514885241504,
+        "sortino": -95.16453377953667,
+        "max_drawdown": -0.016153179962947073,
+        "calmar": -61.90731494598288,
+        "hit_rate": 0.45387453874538747,
+        "profit_factor": 0.7769076482646237,
+        "exposure": 0.7002583979328165,
+        "avg_gross": 0.4854473427008736,
+        "turnover_per_year": 33117.76101315819,
+        "years": 0.0007363013698630137,
+        "psr": 0.0180701667505108
+      },
+      "trend_after": {
+        "total_return": -0.028856201710974916,
+        "cagr": -1.0,
+        "volatility": 0.3091437086453358,
+        "sharpe": -128.4779090710408,
+        "sortino": -143.30344436758728,
+        "max_drawdown": -0.028908347154629976,
+        "calmar": -34.59208493142229,
+        "hit_rate": 0.4148936170212766,
+        "profit_factor": 0.5566969573213729,
+        "metric_unit": "bar returns, not completed trades",
+        "exposure": 0.7002583979328165,
+        "avg_gross": 0.4854473427008736,
+        "turnover_per_year": 34475.90054804191,
+        "years": 0.0007363013698630137,
+        "psr": 0.00015325659943953818
+      },
+      "annualization_reliable_sample": false
+    }
+  ],
+  "errors": []
+}

@@ -92,19 +92,11 @@ def _frame(symbol: str, asset: str, tf: str, daily: pd.DataFrame | None) -> pd.D
     return D.load(D.Instrument(symbol, asset, tf), 500 if tf in ("1m", "3m") else 1000, max_age=max_age)[0]
 
 
-# What each timeframe is allowed to call, from scripts/research_mtf.py on real crypto history
-# (hit rate and sample size of the rule at that timeframe's journal horizon). Momentum on
-# 15m-4h was wrong more often than right; fading stretched RSI on 30m/1h was right ~62%.
-# A timeframe with no measured edge shows its trend as context and makes no call.
+# Exploratory policies selected on reused history; none establishes a validated edge.
 POLICY = {
-    "1m": ("none", "trend-following was 51.9% right, about break-even after costs", 3103),
-    "3m": ("none", "trend-following was 49.2% right, a loss after costs", 2958),
-    "15m": ("none", "trend-following was 44.0% right; fading extremes lost after costs", 2940),
-    "30m": ("reversal", "fading stretched RSI was 61.7% right, +22 bps after costs", 342),
-    "1h": ("reversal", "fading stretched RSI was 61.9% right, +15 bps after costs", 336),
-    "4h": ("none", "trend-following was 46.4% right; fading extremes also lost", 3043),
-    "1d": ("trend", "the trend-following core beat buy-and-hold on risk in the 2017-2026 backtest", 9461),
-    "1w": ("trend", "long-horizon trend; the same trend core, read weekly", 0),
+    tf: (kind, 'Exploratory rule; no independently validated net edge. Paper research only.', 0)
+    for tf, kind in [('1m','none'),('3m','none'),('15m','none'),('30m','reversal'),
+                     ('1h','reversal'),('4h','none'),('1d','trend'),('1w','trend')]
 }
 
 
@@ -165,7 +157,11 @@ def matrix(symbol: str, asset: str, daily: pd.DataFrame | None = None) -> dict:
             elif kind == "reversal":
                 plan["text"] = (f"{'Fade the rally: sell' if side < 0 else 'Buy the dip'} near {q['price']:,.4g} (RSI {q['rsi']:.0f}), "
                                 f"stop {plan['stop']:,.4g}, targets 1.5R and 3R. On {tf}, {pol[1]}.")
-            return {"tf": tf, "style": style, "weight": w, "ok": True, **q, "trend_label": q["label"], "trend_score": q["score"],
+            fresh = D.freshness(asset, tf, df.index[-1].timestamp())
+            if not fresh['fresh']:
+                label, score, kind = 'STALE', 0, 'stale'
+                plan = {'side':'WAIT', 'text':'Historical bars are stale. No actionable signal until the feed recovers.'}
+            return {"freshness": fresh, "tf": tf, "style": style, "weight": w, "ok": True, **q, "trend_label": q["label"], "trend_score": q["score"],
                     "label": label, "score": float(score), "call_type": kind, "evidence": pol[1], "evidence_n": pol[2],
                     "plan": plan, "bars": len(df), "as_of": str(df.index[-1])}
         except Exception as e:
@@ -183,11 +179,11 @@ def matrix(symbol: str, asset: str, daily: pd.DataFrame | None = None) -> dict:
     base = (f"The big-picture trend ({anchor['tf']}) is {anchor['trend_label'].lower()}. " if anchor else "")
     rev = [r for r in calls if r["call_type"] == "reversal"]
     if not calls:
-        verdict = base + "No timeframe has a measured edge right now, so there is no trade. Wait for a stretched move on 30m or 1h, or a clear daily trend."
+        verdict = base + "No active rule signal. Stay flat; none of these policies has a validated live edge."
     elif rev and anchor and np.sign(rev[0]["score"]) == np.sign(anchor["trend_score"]) and abs(anchor["trend_score"]) > 0.25:
         verdict = base + f"The {rev[0]['tf']} chart is stretched the other way: a {'buy-the-dip' if rev[0]['score'] > 0 else 'sell-the-rally'} setup in the direction of the bigger trend, the best-quality short-term trade."
     elif rev:
         verdict = base + f"The {rev[0]['tf']} chart is stretched ({rev[0]['label'].lower()}), but that is against the bigger trend: a quick counter-trend trade at most, small size."
     else:
-        verdict = base + f"{longs} timeframe(s) with an edge say long, {shorts} say short. Lower timeframes have no measured edge right now."
+        verdict = base + f"{longs} exploratory timeframe(s) lean long, {shorts} say short. Lower timeframes have no measured edge right now."
     return {"rows": rows, "confluence": float(conf), "longs": longs, "shorts": shorts, "verdict": verdict}

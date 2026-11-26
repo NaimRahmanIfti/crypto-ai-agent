@@ -9,6 +9,7 @@ as a low-weight factor and every scored headline is shown so you can judge.
 from __future__ import annotations
 
 import re
+import sqlite3
 import time
 import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
@@ -17,6 +18,7 @@ import requests
 
 from . import data as _D
 from .data import UA
+from .news_evidence import NewsEvidence
 
 NAMES = {"BTC": "Bitcoin", "ETH": "Ethereum", "SOL": "Solana", "BNB": "BNB Binance coin", "XRP": "XRP Ripple",
          "ADA": "Cardano", "DOGE": "Dogecoin", "AVAX": "Avalanche crypto", "LINK": "Chainlink", "LTC": "Litecoin",
@@ -102,12 +104,15 @@ def _norm(title: str) -> str:
 
 
 def _rss(label: str, url: str, params: dict | None) -> list[dict]:
+    if _D.DEMO:
+        return []
     p = dict(params or {})
     if "news.google.com" in url:
         p.update({"hl": "en-US", "gl": "US", "ceid": "US:en"})
     try:
         r = requests.get(url, headers=UA, timeout=8, params=p or None)
         r.raise_for_status()
+        received_at = time.time()  # local receipt, never inferred from pubDate
         root = ET.fromstring(r.content)
     except Exception:
         return []
@@ -127,8 +132,14 @@ def _rss(label: str, url: str, params: dict | None) -> list[dict]:
             ts = 0
         out.append({"title": title, "source": source, "link": it.findtext("link"), "t": ts,
                     "sentiment": score_headline(title), "category": categorize(title), "tier": source_tier(source),
-                    "feed": label})
-    return out
+                    "feed": label, "guid": it.findtext("guid"), "published_raw": it.findtext("pubDate")})
+    try:
+        return NewsEvidence().record(out, received_at=received_at)
+    except (OSError, ValueError, sqlite3.Error) as exc:
+        # Live context remains available, but failed persistence must not imply evidence.
+        return [{**x, "published_at": x["t"] or None, "received_at": received_at,
+                 "first_seen_at": None, "evidence_status": "unavailable",
+                 "evidence_error": type(exc).__name__} for x in out]
 
 
 def _merge(lists: list[list[dict]], limit: int, max_age_h: float = MAX_AGE_HOURS) -> list[dict]:
@@ -138,7 +149,7 @@ def _merge(lists: list[list[dict]], limit: int, max_age_h: float = MAX_AGE_HOURS
     best: dict = {}
     for items in lists:
         for x in items:
-            if x["t"] and now - x["t"] > max_age_h * 3600:
+            if not x['t'] or x['t'] > now + 60 or now - x['t'] > max_age_h * 3600:
                 continue
             k = _norm(x["title"])
             if k not in best or x["tier"] < best[k]["tier"]:
@@ -167,11 +178,11 @@ def _summarise(items: list[dict], note: str) -> dict:
 
 def headlines(symbol: str, asset_class: str, limit: int = 14, ttl: float = 300) -> dict:
     """Fresh news for one market (or 'macro'). Refreshed every 5 minutes."""
+    if _D.DEMO:
+        return {"items": [], "score": 0.0, "n": 0, "note": "news disabled in demo mode"}
     key = (symbol, asset_class)
     if key in _cache and time.time() - _cache[key][0] < ttl:
         return _cache[key][1]
-    if _D.DEMO:  # read live, so switching demo mode on later takes effect
-        return {"items": [], "score": 0.0, "n": 0, "note": "news disabled in demo mode"}
     name = NAMES.get(symbol, symbol)
     if asset_class == "macro":
         return feed("macro", limit)
@@ -193,11 +204,11 @@ def headlines(symbol: str, asset_class: str, limit: int = 14, ttl: float = 300) 
 
 def feed(topic: str, limit: int = 30, ttl: float = 180) -> dict:
     """Breaking-news feed for a topic (geopolitics, macro, markets, crypto), refreshed every 3 minutes."""
+    if _D.DEMO:
+        return {"items": [], "score": 0.0, "n": 0, "note": "news disabled in demo mode"}
     key = ("__feed__", topic)
     if key in _cache and time.time() - _cache[key][0] < ttl:
         return _cache[key][1]
-    if _D.DEMO:  # read live, so switching demo mode on later takes effect
-        return {"items": [], "score": 0.0, "n": 0, "note": "news disabled in demo mode"}
     specs = FEEDS.get(topic, [])
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(len(specs) or 1) as ex:
@@ -206,3 +217,8 @@ def feed(topic: str, limit: int = 30, ttl: float = 180) -> dict:
     out["sources_ok"] = [s[0] for s, l in zip(specs, lists) if l]
     _cache[key] = (time.time(), out)
     return out
+
+
+def evidence_report(*, include_ablation: bool = False) -> dict:
+    """Local archive coverage; optional ablation prerequisites, never a claim of alpha."""
+    return NewsEvidence().report(include_ablation=include_ablation)

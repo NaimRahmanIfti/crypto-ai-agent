@@ -1,0 +1,33 @@
+{
+  "health": {
+    "enabled": true,
+    "sources": {
+      "coinbase-stream": {
+        "connected": true,
+        "error": null,
+        "last_message": 1795469709.056417,
+        "last_heartbeat": 1795469709.056417,
+        "stale": false
+      }
+    },
+    "quotes": 3,
+    "journal": "sampled quote snapshots; gap and bar-revision events",
+    "bar_policy": "Strategy candles use validated REST histories; streaming quote gaps do not manufacture candles.",
+    "stock_feed_configured": false
+  },
+  "btc": {
+    "price": 61363.03,
+    "event_ts": 1795469708.757489,
+    "source": "coinbase-stream",
+    "change_pct": null,
+    "bid": 61363.03,
+    "ask": 61363.12,
+    "volume": 17346.03322131,
+    "market": "24/7",
+    "trade_id": 1144677203,
+    "reconcile_required": false,
+    "received_ts": 1795469708.7970629,
+    "transport": "websocket",
+    "as_of": "2026-11-23T21:35:08.757489+00:00"
+  }
+}

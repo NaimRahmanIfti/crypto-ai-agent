@@ -45,6 +45,9 @@ from .. import data as D
 from .base import Agent, Signal
 from .config import load as load_rules, state_path
 from .discovery import TF_STYLE
+from ..performance import paper_report
+
+POLICY_VERSION = 'audit-v2-2026-11-19'
 
 
 def style(t: dict) -> str:
@@ -71,8 +74,8 @@ def _since(bars, t0: float):
 
 
 def market_open(now: float | None = None) -> bool:
-    et = datetime.fromtimestamp(now or time.time(), ET)
-    return et.weekday() < 5 and (9, 30) <= (et.hour, et.minute) < (16, 0)
+    from ..sessions import is_open
+    return is_open(now)
 
 
 GIVE_UP_S = 3 * 86400                                # still unresolved this long after its time limit: void
@@ -93,7 +96,7 @@ def _tradeable(a: float, b: float, asset: str) -> float:
 def _tolerance(asset: str, step: float) -> float:
     """Largest gap in the bars that still counts as continuous data. Stocks get a full session
     extra, because exchange holidays look like a missing day."""
-    return max(2 * step, 7 * 3600) if asset == "stock" else 2 * step
+    return 2 * step
 
 
 def summarize(rows: list[dict]) -> dict:
@@ -110,7 +113,11 @@ def summarize(rows: list[dict]) -> dict:
             "stops": int(sum(t["exit_reason"] == "stop" for t in rows))}
 
 
-class PaperAgent(Agent):
+from ..portfolio import PortfolioMixin
+from ..costs import assumptions, side_rate, trade_cost, holding_cost
+
+
+class PaperAgent(PortfolioMixin, Agent):
     name = "Paper trader"
     job = ("Take every gated idea as a demo trade with real prices, manage it to its stop, target or time limit, "
            "and keep the history. GO ideas trade a $10k demo account; blocked ideas are tracked as shadow trades.")
@@ -121,6 +128,7 @@ class PaperAgent(Agent):
         self.bars_fn = bars_fn or (lambda sym, asset, tf="1h": D.load(
             D.Instrument(sym, asset, tf), 500, max_age=max(30, min(240, D.INTERVAL_SECONDS[tf])))[0])
         self._lock = threading.RLock()
+        self._check_lock = threading.Lock()
         self._conn = None
         self._path = None
 
@@ -170,12 +178,20 @@ class PaperAgent(Agent):
             return 10 * 86400 if s.asset == "crypto" else 14 * 86400   # 10 daily bars (stocks: ~2 weeks of sessions)
         return HORIZON.get(s.timeframe, 6) * D.INTERVAL_SECONDS.get(s.timeframe, 3600)
 
-    def _account_room(self, risk: float, value: float, R: dict) -> str | None:
+    def _account_room(self, risk: float, value: float, R: dict, exclude_id=None) -> str | None:
         act = self._rows("book='account' AND status IN ('OPEN','PENDING')")
+        act = [t for t in act if t['id'] != exclude_id]
         heat = sum(t["planned_risk"] or 0 for t in act)
         used = sum((t["fill"] or t["entry_plan"] or 0) * (t["qty"] or 0) for t in act if t["setup"] != "pair_spread") + \
             sum((t["plan"].get("position_value") or 0) for t in act if t["setup"] == "pair_spread")
-        if heat + risk > R["budget"] * R["max_open_risk_pct"] / 100 + 1e-9:
+        day, week = self.realised_pnl()
+        if day <= -R['daily_loss_halt'] or week <= -R['weekly_loss_halt']:
+            return 'paper account paused: daily or weekly realized loss limit reached'
+        if len(act) >= R['max_open_positions']:
+            return 'paper account full: maximum open positions reached'
+        if risk > R['max_loss_per_trade'] + 0.01:
+            return 'planned loss including costs exceeds the per-trade limit'
+        if heat + risk > max(0, self.balance()) * R["max_open_risk_pct"] / 100 + 1e-9:
             return f"demo account full: open risk ${heat:,.0f} + ${risk:,.0f} would pass the {R['max_open_risk_pct']}% limit"
         cash = self.balance() * (1 - R["cash_buffer_pct"] / 100) - used
         if value > cash + 1e-9:
@@ -184,6 +200,10 @@ class PaperAgent(Agent):
 
     def take(self, signals: list[Signal]) -> list[dict]:
         """Open a paper trade for every gated, sized idea that isn't already open."""
+        with self._lock:
+            return self._take(signals)
+
+    def _take(self, signals: list[Signal]) -> list[dict]:
         R = load_rules()
         live = {f"{t['symbol']}|{t['setup']}|{t['side']}" for t in self._rows("status IN ('OPEN','PENDING')")}
         taken = []
@@ -197,7 +217,7 @@ class PaperAgent(Agent):
                 continue
             book, note = "shadow", None
             if g["decision"] == "GO":
-                note = self._account_room(s.get("planned_risk"), s.get("position_value") or 0, R)
+                note = self._account_room(s.get("planned_risk"), s.get("position_value") or 0, R) or self.portfolio_refusal(s.symbol, s.asset, s.side, s.get('position_value') or 0)
                 book = "shadow" if note else "account"
             now = time.time()
             t = {"id": uuid.uuid4().hex[:12], "signal_id": s.id, "symbol": s.symbol, "asset": s.asset, "side": s.side,
@@ -207,7 +227,10 @@ class PaperAgent(Agent):
                  "expected_r": s.get("expected_r"), "p_target": s.get("p_target"), "until": None,
                  "plan": {k: v for k, v in s.values.items() if isinstance(v, (int, float, str))} |
                          {"pair": s.context.get("pair"), "legs": s.context.get("legs"), "horizon_s": self._horizon(s),
-                          "worst_entry": s.get("worst_entry")},
+                          "worst_entry": s.get("worst_entry"), 'policy_version': POLICY_VERSION,
+                          'regime': s.context.get('regime', 'unknown'),
+                          'news': s.context.get('news'), 'live_quote': s.context.get('live_quote'),
+                          'replay': s.context.get('replay'), 'cost_per_side': COST[s.asset], 'cost_assumptions': s.context.get('cost_assumptions') or assumptions(s.asset, R)},
                  "reasons": g.get("reasons", [])[:4], "note": note}
             if s.setup in ("breakout_20d", "bull_flag") and str(s.context.get("execution_mode", "")).startswith("pre_place"):
                 t["order_type"] = "stop"                          # buy-stop at the pivot
@@ -217,8 +240,8 @@ class PaperAgent(Agent):
                 t["order_type"] = "market"
             if t["order_type"] == "market":
                 self._fill_market(t)
+            self._save(t)  # Retain rejected fills for the audit trail too.
             if t["status"] != "CANCELLED":
-                self._save(t)
                 live.add(key)
                 taken.append(t)
                 s.note(self.name, f"Paper trade opened in the {book} book ({t['order_type']} order)." if t["status"] == "OPEN"
@@ -228,18 +251,42 @@ class PaperAgent(Agent):
     # --------------------------------------------------------------- fills --
     def _quote(self, sym: str, asset: str) -> float | None:
         try:
-            return float(self.quote_fn(sym, asset)["price"])
+            q = self.quote_fn(sym, asset)
+            return float(q['price']) if D.quote_is_fresh(q, asset, load_rules()['max_quote_age_seconds'][asset]) else None
         except Exception:
             return None
 
     def _open(self, t: dict, price: float, at: float, price_b: float | None = None):
+        if t['setup'] != 'pair_spread':
+            long_ = t['side'] == 'LONG'
+            valid = t['stop'] < price < t['target'] if long_ else t['target'] < price < t['stop']
+            unit_risk = abs(price - t['stop']) + side_rate(assumptions(t['asset'], plan=t.get('plan', {}))) * (price + t['stop']) + holding_cost(assumptions(t['asset'], plan=t.get('plan', {})), price, t['side'], t.get('plan', {}).get('horizon_s',0))
+            if not valid or not math.isfinite(price) or price <= 0:
+                t.update(status='CANCELLED', exit_reason='fill outside stop/target boundaries', closed=at)
+                return
+            if t['book'] == 'account':
+                R = load_rules()
+                if t['qty'] * unit_risk > min(R['max_loss_per_trade'], t['planned_risk'] * 1.10) + .01:
+                    t.update(status='CANCELLED', exit_reason='fill exceeds loss budget including costs', closed=at)
+                    return
+                refusal = self._account_room(t['qty'] * unit_risk, t['qty'] * price, R, t['id']) or self.portfolio_refusal(t['symbol'], t['asset'], t['side'], t['qty']*price, t['id'])
+                if refusal:
+                    t.update(status='CANCELLED', exit_reason=refusal, closed=at)
+                    return
         until = at + t["plan"]["horizon_s"]
         if t["asset"] == "stock" and t["timeframe"] not in ("1d", "4h") and t["setup"] != "pair_spread":
             et = datetime.fromtimestamp(at, ET)            # a stock day trade never holds overnight
             until = min(until, et.replace(hour=FLAT_BY[0], minute=FLAT_BY[1], second=0, microsecond=0).timestamp())
+            from ..sessions import bounds
+            session = bounds(at)
+            if session:
+                until = min(until, session[1] - 300)
+            if until <= at:
+                t.update(status='CANCELLED', exit_reason='past intraday entry cutoff', closed=at)
+                return
         t.update(status="OPEN", fill=price, fill_b=price_b, opened=at, until=until, last_price=price)
         if t["setup"] != "pair_spread":
-            t["planned_risk"] = round(t["qty"] * abs(price - t["stop"]), 2)   # risk actually taken at this fill
+            t['planned_risk'] = round(t['qty'] * unit_risk, 2)
 
     def _fill_market(self, t: dict):
         now = time.time()
@@ -261,31 +308,56 @@ class PaperAgent(Agent):
     # ------------------------------------------------------------- marking --
     def check(self) -> list[dict]:
         """Advance every pending and open paper trade. Returns the trades that closed."""
+        if not self._check_lock.acquire(blocking=False):
+            return []
+        try:
+            return self._check()
+        finally:
+            self._check_lock.release()
+
+    def _check(self) -> list[dict]:
         closed = []
-        if not self.setting("repaired_late_time_exits"):
-            self.set_setting("repaired_late_time_exits", {"at": time.time(), "voided": self.repair()})
-        for t in self._rows("status IN ('OPEN','PENDING')"):
-            try:
-                self._advance(t)
-            except Exception as e:                                # one bad market must not stop the others
-                t["note"] = f"last check failed: {type(e).__name__}"
-            t["last_checked"] = time.time()
-            self._save(t)
-            if t["status"] == "CLOSED":
-                closed.append(t)
+        # Historical corrections require an explicit audited migration, never startup.
+        rows = sorted(self._rows("status IN ('OPEN','PENDING')"), key=lambda t: t['book'] != 'account')
+        for snapshot in rows:
+            # Slow history requests must not hold the ledger lock or block equity reads.
+            inputs = None
+            if snapshot['setup'] != 'pair_spread':
+                try:
+                    bars = self.bars_fn(snapshot['symbol'], snapshot['asset'], snapshot['timeframe'] if snapshot['timeframe'] in FINE_TF else '1h')
+                except Exception:
+                    bars = None
+                live = None if snapshot['asset'] == 'stock' and not market_open() else self._quote(snapshot['symbol'], snapshot['asset'])
+                inputs = (bars, live)
+            with self._lock:
+                current = self._rows("id=? AND status IN ('OPEN','PENDING')", (snapshot['id'],))
+                if not current:
+                    continue
+                t = current[0]
+                try:
+                    self._advance(t, inputs)
+                except Exception as e:
+                    t['note'] = f'last check failed: {type(e).__name__}'
+                t['last_checked'] = time.time()
+                self._save(t)
+                if t['status'] == 'CLOSED':
+                    closed.append(t)
         return closed
 
-    def _advance(self, t: dict):
+    def _advance(self, t: dict, inputs=None):
         if t["setup"] == "pair_spread":
             return self._advance_pair(t)
         now = time.time()
         long_ = t["side"] == "LONG"
         stocks_closed = t["asset"] == "stock" and not market_open(now)
-        try:
-            bars = self.bars_fn(t["symbol"], t["asset"], t["timeframe"] if t["timeframe"] in FINE_TF else "1h")
-        except Exception:
-            bars = None
-        live = None if stocks_closed else self._quote(t["symbol"], t["asset"])
+        if inputs is None:
+            try:
+                bars = self.bars_fn(t['symbol'], t['asset'], t['timeframe'] if t['timeframe'] in FINE_TF else '1h')
+            except Exception:
+                bars = None
+            live = None if stocks_closed else self._quote(t['symbol'], t['asset'])
+        else:
+            bars, live = inputs
 
         if t["status"] == "PENDING":
             if t["order_type"] == "market":
@@ -319,9 +391,13 @@ class PaperAgent(Agent):
                     t.update(status="CANCELLED", exit_reason="opened past the chase limit", closed=now)
                     return
                 self._open(t, hit[0], hit[1])
+                if t['status'] != 'OPEN':
+                    return
                 if hit[2] <= t["stop"]:                           # same bar fell back to the stop: assume it did
                     return self._close(t, t["stop"], hit[1], "stop")
 
+        if t['status'] != 'OPEN':
+            return
         # ---- open: walk the bars after the fill, then the live quote.
         # Every exit must come from prices we actually saw. If the bars no longer reach back to
         # where the last check left off (the server was off longer than the bar window), or there
@@ -344,6 +420,14 @@ class PaperAgent(Agent):
                     if _tradeable(t["until"], at, t["asset"]) > tol:
                         return self._void(t, "no price data around its time limit", now)
                     return self._close(t, o, at, "time", mfe, mae)
+                if at < t['until'] < at + step:
+                    # This OHLC includes prices AFTER expiry. Do not use them to manufacture
+                    # a timely target, stop or time fill. Next observable open/quote is the exit.
+                    # Mark the unresolved intrabar path so it cannot train the strategy.
+                    t['plan']['ambiguous_expiry_bar'] = True
+                    prev_end = at + step
+                    seen = max(seen, min(at + step, now))
+                    continue
                 fav, adv = (hi, lo) if long_ else (lo, hi)
                 mfe = max(mfe, (fav - t["fill"]) / risk * (1 if long_ else -1))
                 mae = min(mae, (adv - t["fill"]) / risk * (1 if long_ else -1))
@@ -357,8 +441,8 @@ class PaperAgent(Agent):
                     return self._close(t, o, at, "target", mfe, mae)
                 if beyond(fav, t["target"]):
                     return self._close(t, t["target"], at, "target", mfe, mae)
-                if at < t["until"] <= at + step and now >= t["until"]:   # this bar holds the time limit
-                    return self._close(t, float(b["close"]), t["until"], "time", mfe, mae)
+                if t['until'] == at + step and now >= t['until']:
+                    return self._close(t, float(b['close']), at + step, 'time', mfe, mae)
                 prev_end = at + step
                 seen = max(seen, min(at + step, now))
         t["plan"]["seen_to"] = seen
@@ -369,6 +453,8 @@ class PaperAgent(Agent):
         if live is not None:
             t["last_price"] = live
         if live_ok:
+            if now >= t['until'] and _tradeable(t['until'], now, t['asset']) <= max(tol, 900):
+                return self._close(t, live, now, 'time', mfe, mae)
             if (long_ and live <= t["stop"]) or (not long_ and live >= t["stop"]):
                 return self._close(t, live, now, "stop", mfe, mae)
             if (long_ and live >= t["target"]) or (not long_ and live <= t["target"]):
@@ -399,7 +485,9 @@ class PaperAgent(Agent):
     def _close(self, t: dict, price: float, at: float, reason: str, mfe: float | None = None, mae: float | None = None):
         side = 1 if t["side"] == "LONG" else -1
         gross = side * (price - t["fill"]) * t["qty"]
-        cost = COST[t["asset"]] * t["qty"] * (t["fill"] + price)
+        breakdown = trade_cost(t, price, at)
+        cost = breakdown['total']
+        t['plan']['realized_cost_breakdown'] = breakdown
         pnl = gross - cost
         t.update(status="CLOSED", exit=price, closed=at, exit_reason=reason, last_price=price,
                  cost=round(cost, 2), pnl=round(pnl, 2), r=round(pnl / (t["planned_risk"] or 1), 3))
@@ -428,7 +516,9 @@ class PaperAgent(Agent):
         if not reason:
             return
         gross = t["qty"] * (pl - t["fill"]) - t["qty_short"] * (ps - t["fill_b"])
-        cost = COST[t["asset"]] * (t["qty"] * (t["fill"] + pl) + t["qty_short"] * (t["fill_b"] + ps))
+        breakdown = trade_cost(t, pl, now, ps)
+        cost = breakdown['total']
+        t['plan']['realized_cost_breakdown'] = breakdown
         pnl = gross - cost
         t.update(status="CLOSED", exit=pl, exit_b=ps, closed=now, exit_reason=reason, cost=round(cost, 2),
                  pnl=round(pnl, 2), r=round(pnl / (t["planned_risk"] or 1), 3))
@@ -438,18 +528,29 @@ class PaperAgent(Agent):
         start = load_rules()["budget"]
         return start + sum(t["pnl"] for t in self._rows("book='account' AND status='CLOSED'"))
 
-    def record(self, setup: str, asset: str) -> dict:
+    def realised_pnl(self) -> tuple[float, float]:
+        now = time.time()
+        day0 = datetime.fromtimestamp(now, ZoneInfo('UTC')).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+        rows = self._rows("book='account' AND status='CLOSED' AND closed>=?", (now - 7 * 86400,))
+        return sum(t['pnl'] for t in rows if t['closed'] >= day0), sum(t['pnl'] for t in rows)
+
+    def record(self, setup: str, asset: str, side: str | None = None, timeframe: str | None = None) -> dict:
         """Verdict on one setup from its closed paper trades (both books), for the gate."""
         R = load_rules()
         lo, hi = R.get("paper_min_trades", 20), R.get("paper_block_trades", 40)
-        s = summarize(self._rows("status='CLOSED' AND setup=? AND asset=?", (setup, asset)))
+        rows = self._rows("status='CLOSED' AND setup=? AND asset=?", (setup, asset))
+        if side is not None:
+            rows = [t for t in rows if t['side'] == side and t['timeframe'] == timeframe
+                    and t['plan'].get('policy_version') == POLICY_VERSION
+                    and not t['plan'].get('ambiguous_expiry_bar')]
+        s = summarize(rows)
         n, avg, tt = s["n"], s.get("avg_r", 0.0), s.get("t") or 0.0
         if n >= hi and avg <= -0.2 and tt <= -2:
             verdict = "failing"
         elif n >= lo and avg < 0 and tt <= -1:
             verdict = "losing"
         elif n >= lo and avg > 0 and tt >= 2:
-            verdict = "edge"
+            verdict = "positive"  # diagnostic only: overlapping observations are not a promotion test
         elif n >= lo:
             verdict = "unproven"
         else:
@@ -498,6 +599,7 @@ class PaperAgent(Agent):
         else:
             gate = f"Needs 10+ closed GO and 10+ closed blocked trades to judge the gate (now {go['n']} and {no['n']})."
         return {
+            'execution_mode': 'paper_only', 'performance': paper_report(allr, start), 'portfolio': self.portfolio_stats(),
             "account": summarize(acct) | {"start": start, "balance": round(bal, 2), "unrealised": round(unreal, 2),
                                           "max_drawdown": dd, "open": sum(t["book"] == "account" for t in opened)},
             "shadow": summarize([t for t in closed if t["book"] == "shadow"]),

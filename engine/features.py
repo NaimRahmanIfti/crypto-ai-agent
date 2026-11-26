@@ -127,14 +127,15 @@ def add_market_context(f: pd.DataFrame, bench: pd.DataFrame | None, own: pd.Data
     """Relative strength / beta versus a benchmark (SPY for stocks, BTC for alts)."""
     if bench is None:
         return f
-    b = np.log(bench["close"]).diff().reindex(own.index).ffill()
+    # Never repeat yesterday's return across missing benchmark observations.
+    b = np.log(bench["close"]).diff().reindex(own.index)
     r = np.log(own["close"]).diff()
     f = f.copy()
     for n in (5, 20, 60):
         f[f"rs_{n}"] = (r.rolling(n).sum() - b.rolling(n).sum()) / r.rolling(20).std() / np.sqrt(n)
     f["beta_60"] = r.rolling(60).cov(b) / b.rolling(60).var()
     f["bench_ret_5"] = b.rolling(5).sum() / b.rolling(20).std() / np.sqrt(5)
-    f["bench_trend"] = np.log(bench["close"] / bench["close"].ewm(span=100, adjust=False).mean()).reindex(own.index).ffill()
+    f["bench_trend"] = np.log(bench["close"] / bench["close"].ewm(span=100, adjust=False).mean()).reindex(own.index)
     return f.astype("float32")
 
 

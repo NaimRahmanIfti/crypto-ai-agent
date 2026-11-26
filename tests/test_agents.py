@@ -44,8 +44,10 @@ class TempState(unittest.TestCase):
 def sized(price=100.0, stop=95.0, side="LONG", asset="stock", **extra):
     s = Signal("TEST", asset, side, "breakout_20d", "1d", "Signal")
     s.set("entry", price, "test").set("stop", stop, "test").set("target_1", price + 2 * (price - stop), "test")
+    s.set("expected_r", 0.5, "test")
     for k, v in extra.items():
         s.set(k, v, "test")
+    s.context["chart_freshness"] = {"fresh": True}
     return s
 
 
@@ -73,7 +75,7 @@ class Scanner(unittest.TestCase):
 
 class Gate(TempState):
     def gate(self, live_price=100.0, memory=None):
-        return GateAgent(memory=memory, quote_fn=lambda sym, asset: {"price": live_price, "source": "test"})
+        return GateAgent(memory=memory, quote_fn=lambda sym, asset: {"price": live_price, "source": "test", "event_ts": time.time()})
 
     def size(self, s):
         return SizingAgent().run([s])[0]
@@ -149,7 +151,7 @@ class Gate(TempState):
 class Sizing(TempState):
     def test_max_loss_decides_and_is_respected(self):
         s = SizingAgent().run([sized(price=100.0, stop=95.0)])[0]
-        self.assertEqual(s.get("shares"), 20)                       # $100 max loss / $5 risk per share
+        self.assertEqual(s.get("shares"), 19)                       # Include modeled costs in the $100 loss budget
         self.assertLessEqual(s.get("planned_risk"), 100)
         self.assertIn("max loss", s.provenance["shares"]["source"])
 

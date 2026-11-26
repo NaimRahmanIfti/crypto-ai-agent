@@ -6,20 +6,31 @@ them; the file is created with these values on first run.
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 
 from .base import ROOT
+from ..costs import DEFAULT_COSTS
 
 PATH = os.path.join(ROOT, "config", "risk.json")
-STATE = os.path.join(ROOT, "state")
+STATE = os.environ.get('QUANT_STATE_DIR', os.path.join(ROOT, "state"))
 
 DEFAULTS = {
+    "paper_costs": copy.deepcopy(DEFAULT_COSTS),
+    "equity_mark_seconds": 60,
+    "equity_min_returns": 30,
+    "equity_min_span_days": 7,
+    "max_gross_exposure_pct": 90,
+    "max_asset_exposure_pct": 90,
+    "max_symbol_exposure_pct": 20,
+    "block_opposing_positions": True,
     "budget": 10_000,                 # money set aside for trading, in dollars
     "max_loss_per_trade": 100,        # 1% of the budget: the most one trade may lose at its stop
     "max_position_pct": 20,           # no single position larger than this share of the budget
     "cash_buffer_pct": 10,            # always keep this much in cash
     "max_open_risk_pct": 4,           # total risk across all open trades ("portfolio heat")
+    'max_open_positions': 5,
     "revenge_window_hours": 24,       # after a losing exit, no new entries for this long
     "daily_loss_halt": 300,           # realised loss today that pauses new entries (3 x max loss)
     "weekly_loss_halt": 600,          # realised loss this week that halts trading
@@ -37,13 +48,13 @@ def load() -> dict:
     if not os.path.exists(PATH):
         with open(PATH, "w") as f:
             json.dump(DEFAULTS, f, indent=2)
-        return dict(DEFAULTS)
+        return copy.deepcopy(DEFAULTS)
     try:
         with open(PATH) as f:
             user = json.load(f)
     except (OSError, ValueError):
-        return dict(DEFAULTS)
-    return {**DEFAULTS, **user}
+        return copy.deepcopy(DEFAULTS)
+    return {**copy.deepcopy(DEFAULTS), **user}
 
 
 def state_path(*parts: str) -> str:

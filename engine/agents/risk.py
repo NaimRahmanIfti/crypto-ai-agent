@@ -42,8 +42,10 @@ def replay(returns: np.ndarray, entry: float, stop: float, target: float, side: 
     short-run clustering) and count which level each path touches first."""
     rng = np.random.default_rng(seed)
     r = returns[np.isfinite(returns)]
+    if len(r) <= block or horizon < 1 or n < 1 or abs(entry - stop) <= 0:
+        raise ValueError('Replay requires sufficient history, a positive horizon and nonzero stop distance')
     nb = math.ceil(horizon / block)
-    starts = rng.integers(0, len(r) - block, size=(n, nb))
+    starts = rng.integers(0, len(r) - block + 1, size=(n, nb))
     paths = r[(starts[:, :, None] + np.arange(block)).reshape(n, -1)[:, :horizon]] if len(r) > block else np.zeros((n, horizon))
     price = entry * np.exp(np.cumsum(paths, axis=1))
     hit_t = (price >= target) if side > 0 else (price <= target)
@@ -75,6 +77,13 @@ class ReplayAgent(Agent):
             try:
                 tf = s.timeframe if s.timeframe in HORIZON else "1d"
                 df = daily(s.symbol, s.asset, 600) if tf == "1d" else D.load(D.Instrument(s.symbol, s.asset, tf), 1000)[0]
+                s.context['chart_freshness'] = D.freshness(s.asset, tf, df.index[-1].timestamp())
+                s.context['bar_as_of'] = df.index[-1].isoformat()
+                close = df['close']
+                ema = close.ewm(span=50).mean().iloc[-1]
+                vol = close.pct_change().rolling(20).std()
+                trend = 'uptrend' if close.iloc[-1] > ema * 1.01 else 'downtrend' if close.iloc[-1] < ema * .99 else 'range'
+                s.context['regime'] = trend + ('/high-vol' if vol.iloc[-1] > vol.iloc[:-1].quantile(.8) else '/normal-vol')
                 rets = np.diff(np.log(df["close"].values))[-500:]
                 side = 1 if s.side == "LONG" else -1
                 res = replay(rets, s.get("entry"), s.get("stop"), s.get("target_1"), side, HORIZON.get(tf, 10))
@@ -112,6 +121,9 @@ class SizingAgent(Agent):
                 s.note(self.name, "Refused: the stop equals the entry.")
                 continue
             whole = s.asset == "stock"
+            from ..costs import assumptions, signal_unit_risk
+            s.context['cost_assumptions'] = assumptions(s.asset, R)
+            per_unit = signal_unit_risk(s, rules=R)
             limits = {
                 "max loss per trade": min(R["max_loss_per_trade"], max(0.0, heat_room)) / per_unit,
                 "position cap": R["budget"] * R["max_position_pct"] / 100 / entry,
@@ -127,7 +139,7 @@ class SizingAgent(Agent):
                 s.touched(self.name)
                 continue
             s.set("shares", qty, f"decided by the '{decider}' limit in config/risk.json")
-            s.set("planned_risk", round(qty * per_unit, 2), "shares x |entry - stop|")
+            s.set("planned_risk", round(qty * per_unit, 2), "stop loss plus estimated entry/exit costs; gaps may exceed this")
             s.set("position_value", round(qty * entry, 2), "shares x entry")
             s.note(self.name, f"{qty:g} {'shares' if whole else 'units'} (${qty * entry:,.0f}); max loss at the stop "
                               f"${qty * per_unit:,.2f}; decided by the {decider} limit.")
@@ -192,7 +204,9 @@ class GateAgent(Agent):
         return rec, f"macro regime {m['regime']}"
 
     def circuit_breaker(self, R: dict) -> tuple[str, str]:
-        pnl_day, pnl_week = self.memory.realised_pnl() if self.memory else (0.0, 0.0)
+        # Automatic fills live in the paper account, not the manual thesis journal.
+        pnl_day, pnl_week = self.paper.realised_pnl() if self.paper is not None else \
+            self.memory.realised_pnl() if self.memory else (0.0, 0.0)
         if pnl_week <= -R["weekly_loss_halt"]:
             return "HALTED", f"realised loss this week ${-pnl_week:,.0f} >= ${R['weekly_loss_halt']:,.0f}"
         if pnl_day <= -R["daily_loss_halt"]:
@@ -205,17 +219,24 @@ class GateAgent(Agent):
             if s.setup == "pair_spread":
                 p = s.context["pair"]
                 qa, qb = self.quote_fn(p["a"], s.asset), self.quote_fn(p["b"], s.asset)
+                if not all(D.quote_is_fresh(q, s.asset, R['max_quote_age_seconds'][s.asset]) for q in (qa, qb)):
+                    return None, 'pair quote stale or timestamp unknown'
                 z = (math.log(qa["price"]) - s.get("hedge_ratio") * math.log(qb["price"]) - s.get("spread_mean")) / s.get("spread_sd")
                 adverse = abs(s.get("stop") - z) * s.get("spread_sd")
                 notional = s.get("planned_risk") / (abs(s.get("stop") - s.get("z")) * s.get("spread_sd"))
                 return notional * adverse, f"live spread z {z:+.2f}"
             q = self.quote_fn(s.symbol, s.asset)
+            if not D.quote_is_fresh(q, s.asset, R['max_quote_age_seconds'][s.asset]):
+                return None, 'quote stale or exchange timestamp unknown'
             price = float(q["price"])
-            s.context["live_quote"] = {k: q.get(k) for k in ("price", "source", "as_of", "market")}
+            s.context["live_quote"] = {k: q.get(k) for k in ("price", "source", "as_of", "market", "event_ts", "received_ts")}
             stop = s.get("stop")
             if (s.side == "LONG" and price <= stop) or (s.side == "SHORT" and price >= stop):
                 return float("inf"), f"live price {price:,.4g} is already through the stop {stop:,.4g}"
-            return s.get("shares") * abs(price - stop), f"live price {price:,.4g} ({q.get('source')})"
+            from ..costs import signal_unit_risk
+            if (s.side == 'LONG' and price >= s.get('target_1')) or (s.side == 'SHORT' and price <= s.get('target_1')):
+                return float('inf'), 'live price is already beyond the target'
+            return s.get("shares") * signal_unit_risk(s, price, R), f"live price {price:,.4g} ({q.get('source')})"
         except Exception as e:
             return None, f"no live quote ({type(e).__name__})"
 
@@ -251,6 +272,12 @@ class GateAgent(Agent):
             blocks.append(live_note[0].upper() + live_note[1:] + ".")
         elif planned is not None and actual > planned * 1.10:
             blocks.append(f"Actual risk ${actual:,.2f} exceeds the planned ${planned:,.2f} ({live_note}): the price ran away from the plan.")
+        if actual is not None and actual > R['max_loss_per_trade']:
+            blocks.append('Loss at the live-price stop including costs exceeds the per-trade budget.')
+        if s.context.get('news_conflict'):
+            reviews.append('Recent headline context conflicts with this direction; sentiment alone does not establish an edge.')
+        if not s.context.get('chart_freshness', {}).get('fresh'):
+            reviews.append('Chart freshness is stale or unverified; current quotes do not make old features current.')
         if self.memory:
             loss = self.memory.recent_loss(R["revenge_window_hours"])
             if loss:
@@ -266,32 +293,39 @@ class GateAgent(Agent):
             blocks.append(f"Circuit breaker {cb}: {cb_note}.")
         # Bot-specific additions (not in the skill's rule list), labelled as such:
         er = s.get("expected_r")
-        if er is not None and er <= R["min_replay_edge"]:
-            blocks.append(f"[bot rule] The replay gives this plan no edge (expected {er:+.2f}R).")
+        if er is None or not math.isfinite(er):
+            reviews.append('[bot rule] Expected return is unavailable; no automatic account entry.')
         if s.context.get("earnings_inside_trade"):
             reviews.append(f"[bot rule] Earnings on {s.context['earnings_inside_trade']['date']} falls inside the trade: a gap can jump the stop.")
         if s.context.get("audit_failures"):
             reviews.append("[bot rule] Audit: " + "; ".join(s.context["audit_failures"]))
         if s.setup != "pair_spread" and s.get("entry") and s.get("stop") is not None:
-            from .paper import COST
-            cost_r = 2 * COST[s.asset] * s.get("entry") / (abs(s.get("entry") - s.get("stop")) or 1e-12)
+            from ..costs import assumptions, side_rate
+            cost_r = 2 * side_rate(s.context.get("cost_assumptions") or assumptions(s.asset, R)) * s.get("entry") / (abs(s.get("entry") - s.get("stop")) or 1e-12)
             s.context["cost_r"] = round(cost_r, 2)
+            if er is not None and math.isfinite(er):
+                net_er = er - cost_r
+                s.set('expected_net_r', net_er, 'gross bootstrap R minus estimated round-trip costs in price-risk units')
+                if net_er <= R['min_replay_edge']:
+                    blocks.append(f'[bot rule] Expected return after costs is {net_er:+.2f}R: no edge after costs.')
             if cost_r > 0.5:
                 reviews.append(f"[bot rule] Fees and slippage would cost about {cost_r:.1f}R of this trade "
                                "(the stop is too close for the trading costs).")
-        rec = self.paper.record(s.setup, s.asset) if self.paper else {"verdict": "too few"}
+        rec = self.paper.record(s.setup, s.asset, s.side, s.timeframe) if self.paper else {"verdict": "too few"}
         # Learning from demo trades: a setup that keeps losing on paper is held back...
         if rec["verdict"] == "failing":
             blocks.append(f"[paper record] {rec['text']}: this setup is losing money in demo trading.")
         elif rec["verdict"] == "losing":
             reviews.append(f"[paper record] {rec['text']}: losing so far in demo trading.")
-        elif rec["verdict"] == "edge":
-            s.note(self.name, f"[paper record] {rec['text']}: a real edge so far.")
+        elif rec["verdict"] == "positive":
+            s.note(self.name, f"[paper record] {rec['text']}: positive research sample, not validated out of sample.")
         # ...and one the research doubts trades on paper only until its own record proves it ("graduates").
         doubt = UNPROVEN_TF.get(s.timeframe) or (UNPROVEN_SHORT_1D if s.side == "SHORT" and s.timeframe == "1d" else None)
-        if doubt and rec["verdict"] != "edge":
+        if doubt:
             reviews.append(f"[research] Unproven: {doubt}. Demo-traded in the shadow book until its own record "
-                           f"shows an edge ({rec.get('need', 20)}+ closed demo trades).")
+                           'passes a separate frozen-policy forward test; sample t-statistics cannot graduate it.')
+        if s.setup == 'pair_spread':
+            reviews.append('Pairs remain shadow research: borrow, synchronized marks and outage recovery are not modelled.')
         decision = "NO_GO" if blocks else "REVIEW_REQUIRED" if reviews else "GO"
         return {"decision": decision, "reasons": blocks + reviews or ["All checklist items and upstream gates passed."],
                 "checklist_answers": ans, "exposure": exp_note, "circuit_breaker": cb_note, "live": live_note}

@@ -89,7 +89,7 @@ class Desk:
             sections["congress"] = self._stage("Congress", A["congress"].run, {s.symbol for s in signals})
 
         signals = self._stage("Replay", A["replay"].run, signals)
-        open_risk, open_value = self.memory.open_exposure()
+        open_risk, open_value = self.paper.open_exposure()
         signals = self._stage("Sizing", A["sizing"].run, signals, open_risk, open_value)
         signals = self._stage("Audit", A["audit"].run, signals)
         signals = self._stage("Discipline gate", A["gate"].run, signals)   # every signal, no exceptions
@@ -148,7 +148,7 @@ class Desk:
             tfs = tuple(tf for tf in SCALP_TFS[asset] if tf != "4h")   # 4h is scanned by the hourly full run
             sigs = self._stage("Timeframe scanner", A["timeframes"].run, self.universe(asset, "popular"), tfs)
             sigs = self._stage("Replay", A["replay"].run, sigs)
-            sigs = self._stage("Sizing", A["sizing"].run, sigs, *self.memory.open_exposure())
+            sigs = self._stage("Sizing", A["sizing"].run, sigs, *self.paper.open_exposure())
             sigs = self._stage("Audit", A["audit"].run, sigs)
             sigs = self._stage("Discipline gate", A["gate"].run, sigs)
             return len(self._stage("Paper trader", A["paper"].take, sigs))

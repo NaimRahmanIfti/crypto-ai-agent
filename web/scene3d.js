@@ -2,9 +2,7 @@
 // and pulse follow the model signal, and a drifting particle field.
 let THREE;
 async function loadThree() {
-  // CDN first (cached by the browser); a local copy in web/vendor/ is the offline fallback.
-  try { return await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js'); }
-  catch { return await import('./vendor/three.module.min.js'); }
+  return await import('./vendor/three.module.min.js'); // Pinned 0.160.0; no CDN on page load.
 }
 
 // camera x, y, z and look-at height per view

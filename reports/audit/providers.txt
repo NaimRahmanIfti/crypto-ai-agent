@@ -1,0 +1,16 @@
+binance_quote (crypto live)             1939 ms  OK    61437.41000000
+binance_com_quote                       1328 ms  FAIL  DataError: api.binance.com -> HTTP 451: {
+  "code": 0,
+  "msg": "Service unavailable from a restricted location according to 'b. Eligibility' in https://www.binance.com/en/terms. Please contact custom
+coinbase_quote (crypto live fallback)    508 ms  OK    61332.31
+binance_history                        17644 ms  OK    100
+nasdaq_quote (stock live)               4456 ms  OK    352.45
+yahoo_history (stocks)                 10370 ms  FAIL  DataError: Yahoo unavailable: rate limited (HTTP 429), cooling down 10 min
+nasdaq_history (stock fallback)         4366 ms  OK    100
+FRED (economy, primary)                 7380 ms  OK    2997 rows
+U.S. Treasury yields (fallback)         3970 ms  OK    721 rows
+Cboe VIX (fallback)                    86624 ms  OK    3000 rows
+New York Fed rate (fallback)            1490 ms  OK    800 rows
+BLS jobs/CPI (fallback)                 2097 ms  FAIL  ValueError: could not convert string to float: '-'
+
+After parser fix: BLS LNS14000000 returned 33 numeric observations; latest period 2026-10-01, value 4.1. Missing values were omitted, not replaced with zero.

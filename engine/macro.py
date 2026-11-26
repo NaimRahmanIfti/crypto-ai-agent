@@ -210,7 +210,11 @@ def _bls(series_id: str):
             raise D.DataError(f"BLS: {js.get('message') or js.get('status')}")
         data = [d for d in js["Results"]["series"][0]["data"] if d["period"].startswith("M") and d["period"] != "M13"]
         idx = pd.to_datetime([f"{d['year']}-{d['period'][1:]}-01" for d in data])
-        return pd.Series([float(d["value"]) for d in data], index=idx).sort_index()
+        values = pd.to_numeric([d.get('value') for d in data], errors='coerce')
+        series = pd.Series(values, index=idx).replace([np.inf, -np.inf], np.nan).dropna().sort_index()
+        if series.empty:
+            raise D.DataError('BLS: no numeric observations available')
+        return series
     return fn
 
 

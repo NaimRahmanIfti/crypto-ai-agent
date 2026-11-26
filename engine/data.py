@@ -15,9 +15,10 @@ import time
 from dataclasses import dataclass
 
 import pandas as pd
+import numpy as np
 import requests
 
-CACHE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".cache")
+CACHE_DIR = os.environ.get('QUANT_CACHE_DIR', os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".cache"))
 UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 Chrome/124 Safari/537.36"}
 COLS = ["open", "high", "low", "close", "volume"]
 
@@ -108,7 +109,10 @@ def _get(url: str, params: dict | None = None, timeout: float = 15):
 def _finish(df: pd.DataFrame) -> pd.DataFrame:
     df = df[COLS].astype(float)
     df = df[~df.index.duplicated(keep="last")].sort_index()
-    df = df[(df["close"] > 0) & (df["high"] >= df["low"])]
+    valid = (np.isfinite(df).all(axis=1) & (df[['open','high','low','close']] > 0).all(axis=1)
+             & (df['volume'] >= 0) & (df['high'] >= df[['open','close','low']].max(axis=1))
+             & (df['low'] <= df[['open','close','high']].min(axis=1)))
+    df = df[valid]
     return df
 
 
@@ -190,7 +194,12 @@ def _resample(df: pd.DataFrame, rule: str) -> pd.DataFrame:
     # Drop a final bucket that isn't complete yet (e.g. a 3m candle built from only 2 one-minute bars):
     # a half-formed bar must never reach the signal.
     if len(df) > 1 and len(out):
-        step = df.index[-1] - df.index[-2]
+        step = df.index.to_series().diff().dropna().mode().iloc[0]
+        expected = int(pd.Timedelta(rule) / step)
+        counts = df['close'].resample(rule, label='left', closed='left').count()
+        out = out[counts.reindex(out.index).eq(expected)]
+        if not len(out):
+            return out
         if out.index[-1] + pd.Timedelta(rule) > df.index[-1] + step:
             out = out.iloc[:-1]
     return out
@@ -304,10 +313,17 @@ def freshness(asset: str, interval: str, bar_ts: float, now: float | None = None
     Crypto trades 24/7: fresh if no full candle is missing. Stocks are allowed the weekend
     gap (a Friday candle is still the newest on Monday morning)."""
     now = time.time() if now is None else now
-    bar = INTERVAL_SECONDS[interval]
-    age = now - (bar_ts + bar)            # seconds since that candle closed
+    bar = 604800 if interval == '1w' else INTERVAL_SECONDS[interval]
+    if asset == 'stock':
+        from .sessions import bar_close, latest_close
+        closed = bar_close(asset, interval, bar_ts)
+        missing = latest_close(interval, now) - closed
+        return {'age_seconds': int(max(0, now - closed)), 'fresh': -120 <= now - closed and missing <= 120,
+                'missing_bars': int(max(0, missing) // bar)}
+    from .sessions import bar_close
+    age = now - bar_close(asset, interval, bar_ts)
     allowance = bar + 120 if asset == "crypto" else max(bar + 120, 3 * 86400 + 3600)
-    return {"age_seconds": int(max(0, age)), "fresh": bool(age < allowance),
+    return {"age_seconds": int(max(0, age)), "fresh": bool(0 <= age < allowance),
             "missing_bars": int(max(0, age - (allowance - bar)) // bar) if age >= allowance else 0}
 
 
@@ -355,6 +371,8 @@ def _synthetic(inst: Instrument, bars: int) -> pd.DataFrame:
     """Offline demo data (QUANT_DEMO=1): regime-switching GBM with GARCH-like vol.
     For exercising the UI and pipeline only - never presented as a real market."""
     import numpy as np
+    requested = min(bars, 3000)
+    bars = 3000  # One deterministic history per instrument regardless of requested tail length.
     seed = int(hashlib.sha1(f"{inst.symbol}{inst.interval}".encode()).hexdigest()[:8], 16)
     rng = np.random.default_rng(seed)
     base_vol = (0.035 if inst.asset_class == "crypto" else 0.014) * np.sqrt(INTERVAL_SECONDS[inst.interval] / 86400)
@@ -371,7 +389,7 @@ def _synthetic(inst: Instrument, bars: int) -> pd.DataFrame:
         l = min(o, c) * np.exp(-abs(rng.normal(0, np.sqrt(var) * 0.5)))
         out.append((o, h, l, c, rng.lognormal(12, 0.4) * (1 + abs(r) / base_vol)))
         prev = c
-    return pd.DataFrame(out, columns=COLS, index=idx)
+    return pd.DataFrame(out, columns=COLS, index=idx).iloc[-requested:]
 
 
 def load(inst: Instrument, bars: int = 5000, max_age: float = 240) -> tuple[pd.DataFrame, str]:
@@ -414,25 +432,68 @@ _load_locks: dict = {}
 _failures: dict = {}
 
 
+_quote_flights = {}
+_quote_guard = threading.Lock()
+_quote_slots = threading.BoundedSemaphore(4)
+_rest_quote_memo = {}
+_rest_quote_errors = {}
+
+
 def quote(inst: Instrument) -> dict:
+    if DEMO:
+        return _quote_rest(inst)
+    from .feeds import HUB
+    streamed = HUB.quote(inst.asset_class, inst.symbol)
+    if streamed:
+        return streamed
+    key = (inst.asset_class, inst.symbol)
+    with _quote_guard:
+        lock = _quote_flights.setdefault(key, threading.Lock())
+    with lock:
+        now = time.monotonic()
+        hit = _rest_quote_memo.get(key)
+        if hit and now-hit[0] < (2 if inst.asset_class == 'crypto' else 10):
+            return dict(hit[1])
+        error = _rest_quote_errors.get(key)
+        if error and now-error[0] < 10:
+            raise DataError(error[1])
+        if not _quote_slots.acquire(timeout=2):
+            raise DataError('Quote request budget busy; retry shortly')
+        try:
+            q = _quote_rest(inst)
+            q['transport'] = 'rest'
+            HUB.reconciled(inst.asset_class, inst.symbol, q)
+            _rest_quote_memo[key] = (time.monotonic(), q)
+            _rest_quote_errors.pop(key, None)
+            return dict(q)
+        except Exception as e:
+            _rest_quote_errors[key] = (time.monotonic(), str(e))
+            raise
+        finally:
+            _quote_slots.release()
+
+
+def _quote_rest(inst: Instrument) -> dict:
     """Lightweight latest-price snapshot for live tickers."""
     if DEMO:
         df = _synthetic(inst, 300)
         return {"price": float(df.close.iloc[-1]), "change_pct": float((df.close.iloc[-1] / df.close.iloc[-2] - 1) * 100),
-                "volume": float(df.volume.iloc[-1]), "source": "SYNTHETIC-DEMO"}
+                "volume": float(df.volume.iloc[-1]), "source": "SYNTHETIC-DEMO", 'event_ts': time.time(), 'received_ts': time.time()}
     if inst.asset_class == "crypto":
         for host in _BINANCE_HOSTS[:2]:
             try:
                 js = _get(f"{host}/api/v3/ticker/24hr", {"symbol": f"{inst.symbol}USDT"}, timeout=6)
                 return {"price": float(js["lastPrice"]), "change_pct": float(js["priceChangePercent"]),
                         "volume": float(js["quoteVolume"]), "source": "binance", "market": "24/7",
+                        'event_ts': js['closeTime'] / 1000, 'received_ts': time.time(),
                         "as_of": time.strftime("%H:%M:%S", time.localtime(js["closeTime"] / 1000))}
             except Exception:
                 pass
-        js = _get(f"https://api.exchange.coinbase.com/products/{inst.symbol}-USD/stats", timeout=6)
-        last, open_ = float(js["last"]), float(js["open"])
-        return {"price": last, "change_pct": (last / open_ - 1) * 100, "volume": float(js["volume"]) * last,
-                "source": "coinbase"}
+        js = _get(f"https://api.exchange.coinbase.com/products/{inst.symbol}-USD/ticker", timeout=6)
+        last = float(js['price'])
+        return {'price': last, 'change_pct': None, 'volume': float(js.get('volume', 0)) * last,
+                'source': 'coinbase', 'event_ts': pd.Timestamp(js['time']).timestamp(), 'received_ts': time.time(),
+                'bid': float(js['bid']), 'ask': float(js['ask'])}
     hit = _quote_cache.get(inst.symbol)
     if hit and time.time() - hit[0] < 10:
         return hit[1]
@@ -459,7 +520,8 @@ def _nasdaq_quote(symbol: str) -> dict:
                 continue
             return {"price": num(p["lastSalePrice"]), "change_pct": num(p.get("percentageChange", "0")),
                     "volume": num(p.get("volume", "0")), "source": "nasdaq",
-                    "as_of": p.get("lastTradeTimestamp", ""), "market": d.get("marketStatus", "")}
+                    "as_of": p.get("lastTradeTimestamp", ""), "market": d.get("marketStatus", ""),
+                    'event_ts': _nasdaq_timestamp(p.get('lastTradeTimestamp')), 'received_ts': time.time()}
         except (requests.RequestException, ValueError):
             pass
     # Fallback: Yahoo 1-minute chart meta (cookie+crumb, throttled).
@@ -468,7 +530,28 @@ def _nasdaq_quote(symbol: str) -> dict:
     price, prev = meta["regularMarketPrice"], meta.get("chartPreviousClose") or meta.get("previousClose")
     return {"price": price, "change_pct": (price / prev - 1) * 100 if prev else 0.0,
             "volume": meta.get("regularMarketVolume", 0), "source": "yahoo",
-            "as_of": time.strftime("%H:%M:%S", time.localtime(meta.get("regularMarketTime", time.time()))), "market": ""}
+            "as_of": time.strftime("%H:%M:%S", time.localtime(meta.get("regularMarketTime", time.time()))), "market": "",
+            'event_ts': meta.get('regularMarketTime'), 'received_ts': time.time()}
+
+
+def _nasdaq_timestamp(value):
+    try:
+        import re
+        value = re.sub(r'\s*(ET|EST|EDT)$', '', str(value).strip())
+        ts = pd.Timestamp(value)
+        return ts.tz_localize('America/New_York').timestamp() if ts.tzinfo is None else ts.timestamp()
+    except (ValueError, TypeError):
+        return None
+
+
+def quote_is_fresh(q: dict, asset: str, max_age: float, now: float | None = None) -> bool:
+    """Receipt time is not exchange time. Unknown, future, stale and invalid quotes fail closed."""
+    now = time.time() if now is None else now
+    try:
+        age = now - float(q['event_ts'])
+        return bool(np.isfinite(float(q['price'])) and float(q['price']) > 0 and -5 <= age <= max_age)
+    except (KeyError, ValueError, TypeError):
+        return False
 
 
 def health() -> dict:

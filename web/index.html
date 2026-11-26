@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 0l8 8-8 8-8-8z' fill='%238C7BFF'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css?v=13">
+  <link rel="stylesheet" href="styles.css?v=15">
 </head>
 <body class="booting">
   <canvas id="bg3d" aria-hidden="true"></canvas>
@@ -65,13 +65,21 @@
 
   <main class="grid" id="main">
     <!-- ============ Overview ============ -->
+    <section class="card glass full welcome" data-view="overview">
+      <div><span class="tag">PAPER RESEARCH · REAL ORDERS OFF</span>
+      <h1>Read the market.<br>Build your trade plan.</h1>
+      <p>Analyze stock and crypto charts, understand each signal, and test entries, stops and targets with paper money. Follow the evidence in a transparent performance journal.</p>
+      <button data-goto="paper">Review paper performance</button>
+      <button class="link-btn" data-goto="why">Explore the reasoning →</button></div>
+      <aside><div class="research-orbit" aria-hidden="true"><i></i><i></i><i></i><span>Q</span></div><b>Evidence before confidence</b><p>01 · Check source and freshness</p><p>02 · Read entry, stop and timeframe</p><p>03 · Compare net results after costs</p><small>News context and scenario weights are research inputs, not guarantees.</small></aside>
+    </section>
     <section class="card glass hero" id="heroCard" data-view="overview">
-      <div class="card-h"><h3>Systematic signal</h3><span class="tag">backtested</span></div>
+      <div class="card-h"><h3>Systematic signal</h3><span class="tag">research · not an execution instruction</span></div>
       <div class="hero-head">
         <div>
           <div class="sym" id="sym">Loading</div>
           <div class="price"><span id="price">—</span> <span id="chg" class="chg"></span></div>
-          <div class="live" id="live"></div>
+          <div class="live" id="live"></div><div class="feed-health" id="feedHealth" role="status"></div>
           <div class="meta" id="meta"></div>
         </div>
         <div class="gauge-wrap">
@@ -84,12 +92,27 @@
       </div>
       <div class="action" id="action">—</div>
       <p class="reason" id="reason"></p>
-      <details class="more"><summary>Entry, stop and sizing</summary><div class="levels" id="levels"></div></details>
+      <div class="levels" id="levels"></div>
     </section>
 
     <section class="card glass chart-card" data-view="overview">
-      <div class="card-h"><h3>Price and model signal</h3><span class="hover" id="hoverInfo"></span></div>
-      <canvas id="candles"></canvas>
+      <div class="card-h"><h3>Market workspace</h3><span class="tag">API candles · closed bars only</span></div>
+      <div class="chart-toolbar" role="group" aria-label="Chart controls">
+        <button type="button" data-chart-action="in" aria-label="Zoom in">＋</button>
+        <button type="button" data-chart-action="out" aria-label="Zoom out">−</button>
+        <button type="button" data-chart-action="left" aria-label="Pan to earlier bars">←</button>
+        <button type="button" data-chart-action="right" aria-label="Pan to later bars">→</button>
+        <button type="button" data-chart-action="ema20" aria-pressed="true">EMA 20</button>
+        <button type="button" data-chart-action="ema50" aria-pressed="true">EMA 50</button>
+        <button type="button" data-chart-action="volume" aria-pressed="true">Volume</button>
+        <button type="button" data-chart-action="ruler" aria-pressed="false">Ruler</button>
+        <button type="button" data-chart-action="clear">Clear drawing</button>
+        <button type="button" data-chart-action="reset">Reset view</button>
+      </div>
+      <div class="hover" id="hoverInfo" role="status">Hover or use arrow keys to inspect OHLCV.</div>
+      <canvas id="candles" tabindex="0" role="img" aria-label="Interactive closed-bar price, volume and model probability chart" aria-describedby="chartHelp chartStatus">Use the chart controls to zoom, pan, or toggle indicators. OHLCV details appear above the chart.</canvas>
+      <p id="chartStatus" class="chart-status"></p>
+      <p id="chartHelp" class="chart-help">Scroll or pinch to zoom · drag to pan · ruler: select two points. Keyboard: + / − zoom, arrows pan, Home resets, Esc clears drawing. Times are UTC.</p>
     </section>
 
     <section class="card glass full" id="desk" data-view="overview">
@@ -131,7 +154,7 @@
     </section>
 
     <section class="card glass full" data-view="why">
-      <div class="card-h"><h3>What could happen next</h3><span class="tag">probabilities sum to 100%</span></div>
+      <div class="card-h"><h3>What could happen next</h3><span class="tag">illustrative weights · not calibrated odds</span></div>
       <div class="scenarios" id="scenarios"></div>
     </section>
 
@@ -274,7 +297,7 @@
         <label class="switch"><input type="checkbox" id="paperAuto"> Run the desk and take demo trades automatically</label>
         <button type="button" id="paperCheck">Check open trades now</button>
       </div>
-      <div class="kpis kpis-wide" id="paperKpis"></div>
+      <div class="kpis kpis-wide" id="paperKpis"></div><div id="paperAudit"></div>
       <canvas id="paperEquity" class="eqcanvas" aria-label="Demo account balance over time"></canvas>
     </section>
 
@@ -383,11 +406,11 @@
   </main>
 
   <footer class="foot">
-    A research tool, not financial advice. Every performance number is out of sample and net of estimated costs,
-    but past performance does not guarantee future results. Real edges in markets are small, so size positions accordingly.
+    A research tool, not financial advice. Historical model tests and paper results are different measurements. Costs are estimates; research-selected strategies are not independent holdouts.
+    No live orders are placed.
   </footer>
 
   <div class="loader hide" id="loader"><div class="ring"></div><span id="loaderText">Training models</span></div>
-  <script type="module" src="app.js?v=14"></script>
+  <script type="module" src="app.js?v=15"></script>
 </body>
 </html>

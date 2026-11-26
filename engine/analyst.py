@@ -62,22 +62,24 @@ def market_session(asset_class: str, now: datetime | None = None) -> dict:
         return {"status": "24/7", "label": "Crypto trades 24/7",
                 "next_event": f"next daily candle closes {nxt:%a %d %b 00:00} UTC",
                 "next_open_ts": int(nxt.timestamp())}
-    ny = now.astimezone(NY)
-
-    def is_day(d):
-        return d.weekday() < 5 and d.strftime("%Y-%m-%d") not in NYSE_HOLIDAYS
-    o = ny.replace(hour=9, minute=30, second=0, microsecond=0)
-    c = ny.replace(hour=16, minute=0, second=0, microsecond=0)
-    if is_day(ny) and o <= ny < c:
-        return {"status": "open", "label": "NYSE is OPEN", "next_event": f"closes today 16:00 ET ({(c - ny).seconds // 60} min)",
-                "next_open_ts": int(o.timestamp())}
-    d = ny if ny < o and is_day(ny) else ny + timedelta(days=1)
-    while not is_day(d):
-        d += timedelta(days=1)
-    nxt = d.replace(hour=9, minute=30, second=0, microsecond=0)
-    status = "pre-market" if is_day(ny) and ny < o and ny.hour >= 4 else "closed"
-    return {"status": status, "label": f"NYSE is {status.upper()}", "next_event": f"next open {nxt:%a %d %b} 09:30 ET",
-            "next_open_ts": int(nxt.timestamp())}
+    from .sessions import nyse, bounds
+    cal = nyse()
+    ts = now.timestamp()
+    session = bounds(ts)
+    if session and session[0] <= ts < session[1]:
+        close = datetime.fromtimestamp(session[1], NY)
+        return {"status": "open", "label": "NYSE is OPEN",
+                "next_event": f"closes today {close:%H:%M} ET ({int((session[1]-ts)/60)} min)",
+                "next_open_ts": int(session[0])}
+    day = str(now.astimezone(NY).date())
+    nxt = cal.date_to_session(day, direction='next')
+    if cal.session_open(nxt).timestamp() <= ts:
+        nxt = cal.next_session(nxt)
+    opened = cal.session_open(nxt)
+    status = 'pre-market' if session and ts < session[0] and now.astimezone(NY).hour >= 4 else 'closed'
+    return {"status": status, "label": f"NYSE is {status.upper()}",
+            "next_event": f"next open {opened.tz_convert('America/New_York'):%a %d %b %H:%M} ET",
+            "next_open_ts": int(opened.timestamp())}
 
 
 def _pivots(df: pd.DataFrame, w: int = 5, lookback: int = 300):
@@ -288,8 +290,8 @@ def report(df: pd.DataFrame, bench: pd.DataFrame | None, plan: dict, ml: dict, p
     tilt = p_up - 0.5
     ok = ml.get("auc", 0.5) >= 0.52 and ml.get("p_value_vs_coinflip", 1) < 0.05
     add("ml", "ML model", np.clip(tilt * 8, -1, 1) * (1 if ok else 0.4),
-        f"Model gives {p_up:.0%} odds the next bar closes up. Out-of-sample it scored {ml.get('accuracy', 0):.1%} accuracy, "
-        f"AUC {ml.get('auc', 0.5):.3f} ({'statistically validated' if ok else 'NOT statistically validated - treat as weak evidence'}).")
+        f"Model probability estimate {p_up:.0%} for the selected forecast horizon. Walk-forward accuracy {ml.get('accuracy', 0):.1%}, "
+        f"AUC {ml.get('auc', 0.5):.3f}. This is not a calibrated probability of a profitable trade after costs.")
 
     # 9. News
     if news.get("n"):
@@ -299,7 +301,7 @@ def report(df: pd.DataFrame, bench: pd.DataFrame | None, plan: dict, ml: dict, p
         th = news.get("themes") or []
         theme_txt = ", ".join(f"{t['category'].lower()} ({t['n']})" for t in th[:3])
         add("news", "News sentiment", ns * 1.5,
-            f"{news['n']} headlines in 7 days: {pos} positive, {neg} negative (tier- and recency-weighted score {ns:+.2f}). "
+            f"{news['n']} headlines in 72 hours: {pos} positive, {neg} negative (tier- and recency-weighted score {ns:+.2f}). "
             + (f"Dominant themes: {theme_txt}. " if theme_txt else "")
             + ("Positive news flow supports buyers." if ns > 0.1 else "Negative news flow is a headwind." if ns < -0.1 else "News flow is mixed/neutral."))
 

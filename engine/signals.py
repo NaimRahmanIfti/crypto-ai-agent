@@ -26,8 +26,7 @@ def regime(df: pd.DataFrame) -> dict:
 
 def trade_plan(df: pd.DataFrame, p_up: float, trend: float, quality: dict, target_vol: float,
                bars_per_year: int) -> dict:
-    """Core position = trend-following exposure (validated as the stronger edge,
-    see scripts/research.py); the ML probability is a short-term timing tilt."""
+    """Exploratory trend exposure; the ML probability is a short-term timing estimate."""
     price = float(df["close"].iloc[-1])
     a = float(atr(df).iloc[-1])
     rv = float(np.log(df["close"]).diff().ewm(span=30).std().iloc[-1] * np.sqrt(bars_per_year))
@@ -60,7 +59,7 @@ def trade_plan(df: pd.DataFrame, p_up: float, trend: float, quality: dict, targe
         "action": action, "tone": tone, "reason": reason,
         "trend_score": float(trend), "exposure": float(exposure), "vol_scale": float(vol_scale),
         "realized_vol": rv, "target_vol": target_vol,
-        "p_up": float(p_up), "ml_tilt": float(tilt), "ml_validated": ml_ok,
+        "p_up": float(p_up), "ml_tilt": float(tilt), "ml_validated": False, "ml_historical_diagnostic_pass": ml_ok,
         "entry": price, "stop": stop, "take_profit_1": price + 2 * risk, "take_profit_2": price + 4 * risk,
         "risk_to_stop_pct": float(risk / price), "atr": a,
         # loss if the stop is hit, as % of account, at the recommended exposure

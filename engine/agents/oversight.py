@@ -64,9 +64,10 @@ class AuditAgent(Agent):
                 elif isinstance(p["value"], float) and not math.isfinite(p["value"]):
                     fails.append(f"'{k}' is not a finite number")
             if s.get("shares") and s.setup != "pair_spread":
-                recomputed = s.get("shares") * abs(s.get("entry") - s.get("stop"))
+                from ..costs import signal_unit_risk
+                recomputed = s.get("shares") * signal_unit_risk(s)
                 if abs(recomputed - s.get("planned_risk")) > max(0.01, 0.01 * recomputed):
-                    fails.append(f"planned risk {s.get('planned_risk')} != shares x |entry - stop| = {recomputed:.2f}")
+                    fails.append(f"planned risk {s.get('planned_risk')} != stop loss including costs = {recomputed:.2f}")
             if fails:
                 s.context["audit_failures"] = fails
             s.context["trace"] = [{"name": k, "value": p["value"], "source": p["source"], "code": p["code"]}

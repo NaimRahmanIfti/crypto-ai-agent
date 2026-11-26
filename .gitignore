@@ -6,3 +6,12 @@ reports/research_*.csv
 # Personal trading state (theses, tickets, alerts, gate journal) and risk rules
 state/
 config/risk.json
+.venv/
+
+# Credentials and local environments
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+node_modules/

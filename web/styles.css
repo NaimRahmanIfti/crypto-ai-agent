@@ -473,3 +473,51 @@ details.fx[open] { background: rgba(255, 255, 255, 0.045); }
 .chip { border-width: 1px; background: rgba(255, 255, 255, 0.02); }
 .invalid { background: rgba(217, 167, 91, 0.07); border-color: rgba(217, 167, 91, 0.25); }
 .banner { background: rgba(229, 103, 122, 0.1); border-color: rgba(229, 103, 122, 0.4); }
+
+/* Audit redesign: readable research hierarchy, restrained motion. */
+main .welcome.show {display:grid;grid-template-columns:1.7fr 1fr;gap:40px;padding:36px;background:linear-gradient(125deg,#f7fbff,#eaf4f3);color:#172c3d}
+.welcome h1 {font-size:clamp(30px,4vw,54px);line-height:1.12;letter-spacing:-1.5px;margin:20px 0}
+.welcome p {font-size:16px;line-height:1.7;max-width:65ch;color:#41596b}
+.welcome aside {border-left:1px solid #c7d7de;padding:24px;align-self:center;transform:perspective(900px) rotateY(-6deg)}
+.welcome button {min-height:44px;margin:12px 12px 0 0}
+#paperAudit {margin-top:22px;line-height:1.7}.levels {gap:16px}.lv {min-width:0}
+button:focus-visible,a:focus-visible,select:focus-visible {outline:3px solid #296ea1;outline-offset:3px}
+@media(max-width:700px){.welcome{grid-template-columns:1fr;padding:24px;gap:12px}.welcome aside{transform:none;border-left:0;border-top:1px solid #c7d7de;padding:20px 0}.views{overflow-x:auto}.grid{min-width:0}.card{min-width:0}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.welcome aside{transform:none}}
+
+.welcome button:not(.link-btn){background:#1c5272;color:#fff;border:0;border-radius:10px;padding:10px 18px;font:600 14px var(--body);cursor:pointer}
+.welcome .tag{color:#41596b}.welcome .link-btn{color:#1c5272}
+@media(max-width:720px){header{flex-wrap:wrap;gap:10px}.userbox{margin-left:0;flex-wrap:wrap}.status{white-space:normal}.ctl{flex-wrap:wrap;width:100%}.card-h{flex-wrap:wrap}.tag{white-space:normal;max-width:100%}.welcome.show{grid-template-columns:1fr}.welcome p{font-size:15px}}
+
+/* Research workspace: consistent slate surfaces and a bounded hero animation. */
+:root { --muted: #a0adc3; --line: rgba(171,193,219,.15); --r-lg: 18px; }
+#bg3d { opacity: .22; pointer-events: none; }
+main .welcome.show { grid-template-columns: minmax(0,1.5fr) minmax(250px,1fr); padding: clamp(24px,3vw,44px); gap: 32px; background: linear-gradient(115deg,#eaf3f5 0%,#f6f8fa 65%,#deebf0 100%); border: 1px solid #d1dfe6; position: relative; overflow: hidden; }
+.welcome h1 { font-weight: 700; font-size: clamp(30px,3.8vw,52px); max-width: 17ch; }
+.welcome aside { transform: none; position: relative; padding-left: 26px; padding-right: 75px; }
+.welcome aside p { font-size: 14px; margin: 14px 0; }
+.welcome aside small { display: block; color: #41596b; }
+.research-orbit { width: 110px; height: 110px; position: absolute; right: -24px; top: -25px; opacity: .65; display: grid; place-items: center; }
+.research-orbit i { position: absolute; inset: 0; border: 1px solid #4a8598; border-radius: 50%; transform: rotateX(55deg) rotateZ(25deg); animation: research-orbit 8s ease-in-out 2 alternate; }
+.research-orbit i:nth-child(2) { inset: 13px; transform: rotateY(55deg) rotateZ(-30deg); animation-delay: -.8s; }
+.research-orbit i:nth-child(3) { inset: 26px; border-color: #6784b5; animation-delay: -1.6s; }
+.research-orbit span { font: 700 25px var(--display); color: #245b72; }
+@keyframes research-orbit { to { transform: rotateX(25deg) rotateY(45deg) rotateZ(120deg); } }
+.chart-card { background: rgba(16,26,42,.97); }
+.chart-toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 8px 0 12px; }
+.chart-toolbar button { min-width: 38px; min-height: 38px; border: 1px solid var(--line); border-radius: 7px; padding: 6px 10px; background: #18263b; color: var(--soft); font: 500 12px var(--body); cursor: pointer; }
+.chart-toolbar button:hover { border-color: #9caedb; color: #fff; }
+.chart-toolbar button[aria-pressed="true"] { color: #e0eaff; background: #293d61; border-color: #7294ca; }
+.chart-toolbar [data-chart-action="ema20"] { border-bottom: 2px solid #91aaff; }
+.chart-toolbar [data-chart-action="ema50"] { border-bottom: 2px solid #e9bd78; }
+#candles { height: 420px; touch-action: none; cursor: crosshair; }
+#candles:active { cursor: grabbing; }
+#candles.drawing { cursor: crosshair; }
+#hoverInfo { min-height: 38px; font: 11px/1.6 var(--mono); color: #c7d6e8; overflow-wrap: anywhere; }
+.chart-status,.chart-help { color: var(--muted); font-size: 11px; margin: 8px 0 0; }
+.chart-status { font-family: var(--mono); }
+.feed-health { font-size: 11px; color: var(--muted); margin: 6px 0; overflow-wrap: anywhere; }
+.levels .lv { overflow-wrap: anywhere; }
+@media(max-width:900px) { main .welcome.show { grid-template-columns: 1fr; gap: 16px; } .welcome aside { border-left: 0; border-top: 1px solid #c7d7de; padding: 20px 90px 0 0; } .research-orbit { right: 0; top: 12px; } }
+@media(max-width:720px) { #candles { height: 360px; } .chart-toolbar button { min-height: 44px; } .chart-card { padding: 14px; } .welcome h1 { letter-spacing: -1px; } }
+@media(prefers-reduced-motion:reduce) { .research-orbit i { animation: none; } body.revealed header,body.revealed nav,body.revealed main,body.revealed footer { opacity: 1; transform: none; } }

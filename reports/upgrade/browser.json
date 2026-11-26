@@ -1,0 +1,18 @@
+{
+  "mode": "synthetic isolated fixture; no profitability evidence",
+  "checks": [
+    "Crypto analysis rendered",
+    "Chart zoom, pan, EMA toggle, ruler clicks and keyboard reset exercised",
+    "Feed, forward-validation and news-evidence APIs returned successfully",
+    "why view opened",
+    "lab view opened",
+    "timeframes view opened",
+    "paper view opened",
+    "Paper stats rendered",
+    "Stock analysis returned and rendered",
+    "Local 3D module initialized with motion enabled"
+  ],
+  "errors": [],
+  "failures": [],
+  "mobileOverflow": false
+}

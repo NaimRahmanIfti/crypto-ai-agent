@@ -88,7 +88,7 @@ def _direction(kind: str, p_up, score, label: str | None) -> int:
 
 
 def regrade() -> int:
-    """Re-score every resolved call with the current grading rules (run at start-up)."""
+    """Explicit maintenance only: re-score history. Never run automatically on startup."""
     with _lock:
         rows = _db().execute("SELECT id, kind, p_up, score, label, ret FROM predictions WHERE resolved=1 AND ret IS NOT NULL").fetchall()
         n = 0
@@ -172,10 +172,30 @@ def policy_since() -> float | None:
     return row[0] if row and row[0] else None
 
 
+def eligible_forecast(df: pd.DataFrame) -> pd.Series:
+    """Conservative chronology audit; retain rejected records, never silently rewrite history.
+
+    Bar timestamps are opens. A call must be recorded after its inputs close, within five
+    minutes of that close, and before its target bar closes. Older closed-price baselines
+    are hindsight diagnostics, not trades entered at the logged time.
+    """
+    from .sessions import bar_close
+    def one(r):
+        try:
+            source_tf = r['kind'][4:] if r['kind'].startswith('mtf_') else r['interval']
+            available = bar_close(r['asset'], source_tf, r['bar_ts'])
+            target = bar_close(r['asset'], r['res_interval'], r['target_ts'])
+            return available <= r['created'] <= available + 300 and r['created'] < target
+        except (KeyError, ValueError, TypeError):
+            return False
+    return df.apply(one, axis=1).astype(bool) if len(df) else pd.Series([], index=df.index, dtype=bool)
+
+
 def track_record(asset: str | None = None, symbol: str | None = None, since: float | None = None) -> dict:
     df = _frame(asset, symbol, since)
     total, open_ = len(df), int((df["resolved"] == 0).sum()) if len(df) else 0
-    res = df[(df["resolved"] == 1)] if len(df) else df
+    valid = eligible_forecast(df)
+    res = df[(df["resolved"] == 1) & valid] if len(df) else df
     kinds = []
     for kind, g in (res.groupby("kind") if len(res) else []):
         called = g[g["hit"].notna()]
@@ -200,7 +220,9 @@ def track_record(asset: str | None = None, symbol: str | None = None, since: flo
                            "when": int(r["bar_ts"]), "label": r["label"], "ret": float(r["ret"]),
                            "lesson": _lesson(r)})
     return {"total": total, "open": open_, "resolved": int(len(res)), "kinds": kinds, "misses": misses,
-            "factor_skill": factor_skill(asset), "learning_active": bool(len(res) >= MIN_SAMPLES_FOR_LEARNING),
+            'excluded_chronology': int((~valid).sum()),
+            'note': 'Eligible closed-bar forecasts only; hit rate is not trade profitability. P-values are unadjusted diagnostics.',
+            "factor_skill": factor_skill(asset), "learning_active": False,
             "since": since}
 
 
@@ -221,7 +243,7 @@ def factor_skill(asset: str | None = None, kind: str = "desk_swing") -> list[dic
     df = _frame(asset)
     if not len(df):
         return []
-    df = df[(df["resolved"] == 1) & (df["kind"] == kind) & df["factors"].notna()]
+    df = df[(df["resolved"] == 1) & (df["kind"] == kind) & df["factors"].notna() & eligible_forecast(df)]
     if len(df) < 10:
         return []
     F = pd.DataFrame([json.loads(x) for x in df["factors"]], index=df.index)
@@ -245,7 +267,12 @@ def multiplier(ic: float, n: int) -> float:
 
 
 def learned_weights(asset: str) -> dict:
-    """factor key -> weight multiplier, learned from this asset class's resolved swing calls."""
+    """Adaptive weights are research-only until a frozen candidate passes a future holdout."""
+    return {}
+
+
+def candidate_weights(asset: str) -> dict:
+    """Research proposal only; never automatically applied to the signal."""
     try:
         return {f["factor"]: f["multiplier"] for f in factor_skill(asset)}
     except Exception:
