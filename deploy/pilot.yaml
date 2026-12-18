@@ -1,0 +1,171 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Private single-host Quant research pilot. No inbound listeners or broker.
+Parameters:
+  Vpc:
+    Type: AWS::EC2::VPC::Id
+  Subnet:
+    Type: AWS::EC2::Subnet::Id
+    Description: Subnet in this VPC with outbound internet via internet gateway
+  MachineImage:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64
+  Repository:
+    Type: String
+    AllowedPattern: '[a-z0-9]+([._/-][a-z0-9]+)*'
+    Description: Existing private ECR repository in this account and region
+  Digest:
+    Type: String
+    AllowedPattern: 'sha256:[0-9a-f]{64}'
+  AlertTopic:
+    Type: String
+    AllowedPattern: 'arn:aws:sns:[a-z0-9-]+:[0-9]{12}:[a-zA-Z0-9_-]+'
+    Description: Existing SNS topic with confirmed subscribers for CloudWatch
+Resources:
+  Network:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      VpcId: !Ref Vpc
+      GroupDescription: No inbound traffic. HTTPS and OS package updates only.
+      SecurityGroupEgress:
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0}
+        - {IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0}
+  HostRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ec2.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Policies:
+        - PolicyName: PullPilotAndMonitor
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: '*'
+              - Effect: Allow
+                Action: [ecr:GetDownloadUrlForLayer, ecr:BatchGetImage, ecr:BatchCheckLayerAvailability]
+                Resource: !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${Repository}
+              - Effect: Allow
+                Action: cloudwatch:PutMetricData
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    cloudwatch:namespace: QuantPilot
+  Profile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref HostRole]
+  Host:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref MachineImage
+      InstanceType: t4g.medium
+      IamInstanceProfile: !Ref Profile
+      CreditSpecification: {CPUCredits: standard}
+      MetadataOptions: {HttpTokens: required, HttpPutResponseHopLimit: 1}
+      NetworkInterfaces:
+        - AssociatePublicIpAddress: true
+          DeviceIndex: '0'
+          SubnetId: !Ref Subnet
+          GroupSet: [!Ref Network]
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs: {Encrypted: true, VolumeType: gp3, VolumeSize: 30, DeleteOnTermination: false}
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -euo pipefail
+          dnf -y install docker
+          systemctl enable --now docker
+          registry=${AWS::AccountId}.dkr.ecr.${AWS::Region}.${AWS::URLSuffix}
+          image=$registry/${Repository}@${Digest}
+          aws ecr get-login-password --region ${AWS::Region} | docker login --username AWS --password-stdin "$registry"
+          docker pull "$image"
+          docker logout "$registry"
+          echo "$image" > /etc/quant-image
+          cat >/usr/local/bin/quant-health <<'END'
+          #!/bin/bash
+          ready=0
+          if curl -fsS --max-time 4 http://127.0.0.1:8000/readyz >/dev/null; then
+            if ! test -f /etc/quant-forward-enabled || docker exec quant-forward python scripts/collect_forward.py --health >/dev/null; then
+              ready=1
+            fi
+          fi
+          aws cloudwatch put-metric-data --region ${AWS::Region} --namespace QuantPilot --metric-name Ready --dimensions Stack=${AWS::StackName} --value "$ready"
+          END
+          chmod 755 /usr/local/bin/quant-health
+          cat >/etc/systemd/system/quant-health.service <<'END'
+          [Service]
+          Type=oneshot
+          TimeoutStartSec=60
+          ExecStart=/usr/local/bin/quant-health
+          END
+          cat >/etc/systemd/system/quant-health.timer <<'END'
+          [Timer]
+          OnBootSec=1min
+          OnUnitActiveSec=5min
+          [Install]
+          WantedBy=timers.target
+          END
+          systemctl daemon-reload
+          systemctl enable --now quant-health.timer
+  Alarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: App or enabled forward worker unavailable for two consecutive checks
+      Namespace: QuantPilot
+      MetricName: Ready
+      Dimensions:
+        - {Name: Stack, Value: !Ref 'AWS::StackName'}
+      Statistic: Minimum
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 1
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: breaching
+      AlarmActions: [!Ref AlertTopic]
+  BackupRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: backup.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AWSBackupServiceRolePolicyForBackup
+  Vault:
+    Type: AWS::Backup::BackupVault
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BackupVaultName: !Sub ${AWS::StackName}-vault
+  Plan:
+    Type: AWS::Backup::BackupPlan
+    Properties:
+      BackupPlan:
+        BackupPlanName: !Sub ${AWS::StackName}-daily
+        BackupPlanRule:
+          - RuleName: Daily
+            TargetBackupVault: !Ref Vault
+            ScheduleExpression: cron(0 8 * * ? *)
+            Lifecycle: {DeleteAfterDays: 7}
+  Selection:
+    Type: AWS::Backup::BackupSelection
+    Properties:
+      BackupPlanId: !Ref Plan
+      BackupSelection:
+        SelectionName: Pilot
+        IamRoleArn: !GetAtt BackupRole.Arn
+        Resources:
+          - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/${Host}
+Outputs:
+  InstanceId:
+    Value: !Ref Host

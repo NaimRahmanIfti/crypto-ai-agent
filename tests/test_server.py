@@ -59,7 +59,9 @@ class SelfReload(unittest.TestCase):
         captured = {}
         h._json = lambda obj, code=200: captured.update(obj)
         h.path = "/api/version"
-        h.headers = {"Host": "localhost:8000"}
+        from http.client import HTTPMessage
+        h.headers = HTTPMessage()
+        h.headers["Host"] = "localhost:8000"
         h._session = lambda: ({"id": 1, "role": "member"}, "csrf")   # signed in
         h.do_GET()
         self.assertTrue(captured["py"] and captured["web"])

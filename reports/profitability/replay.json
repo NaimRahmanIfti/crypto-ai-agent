@@ -1,0 +1,4750 @@
+{
+  "BTC": {
+    "sha256": "b6161a4be94a4c24efe0c8c2ea591b5accdc76492f3a48c7bbad1f0eec9c8b64",
+    "interval": "4h",
+    "bars": 9000,
+    "source": "Binance",
+    "start": "2022-11-06 00:00:00+00:00",
+    "end": "2026-12-14 20:00:00+00:00",
+    "windows": {
+      "later": {
+        "start": "2025-09-21 04:00:00+00:00",
+        "end": "2026-03-23 08:00:00+00:00",
+        "buy_hold_net": -0.4116236069135645,
+        "costs": {
+          "0": {
+            "fixed": {
+              "trades": 11,
+              "opportunities": 100,
+              "win_rate": 0.45454545454545453,
+              "avg_win": 0.01929641857530644,
+              "avg_loss": -0.030996872404497017,
+              "profit_factor": 0.5187732685708779,
+              "expectancy": -0.008136285595495446,
+              "mean": -0.0008949914155044991,
+              "compounded": -0.0918808273261712,
+              "exit_drawdown": -0.1479921067276181,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 1,
+                  "opportunities": 27,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.03962659560942927,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.03962659560942927,
+                  "mean": -0.0014676516892381212,
+                  "compounded": -0.03962659560942927,
+                  "exit_drawdown": -0.03962659560942927
+                },
+                "downtrend/low": {
+                  "trades": 0,
+                  "opportunities": 9,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 0,
+                  "opportunities": 15,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/high": {
+                  "trades": 0,
+                  "opportunities": 9,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/low": {
+                  "trades": 2,
+                  "opportunities": 7,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.009584221661646242,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.009584221661646242,
+                  "mean": -0.0027383490461846405,
+                  "compounded": -0.019114596771039327,
+                  "exit_drawdown": -0.019114596771039327
+                },
+                "range/normal": {
+                  "trades": 1,
+                  "opportunities": 20,
+                  "win_rate": 1.0,
+                  "avg_win": 0.043058775063052224,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.043058775063052224,
+                  "mean": 0.002152938753152611,
+                  "compounded": 0.043058775063052224,
+                  "exit_drawdown": 0.0
+                },
+                "uptrend/high": {
+                  "trades": 2,
+                  "opportunities": 2,
+                  "win_rate": 0.5,
+                  "avg_win": 0.0004930813901908859,
+                  "avg_loss": -0.08503965697216076,
+                  "profit_factor": 0.005798252341872744,
+                  "expectancy": -0.04227328779098494,
+                  "mean": -0.04227328779098494,
+                  "compounded": -0.08458850705425103,
+                  "exit_drawdown": -0.08503965697216076
+                },
+                "uptrend/low": {
+                  "trades": 1,
+                  "opportunities": 3,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.030660826344594883,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.030660826344594883,
+                  "mean": -0.010220275448198294,
+                  "compounded": -0.030660826344594883,
+                  "exit_drawdown": -0.030660826344594883
+                },
+                "uptrend/normal": {
+                  "trades": 4,
+                  "opportunities": 8,
+                  "win_rate": 0.75,
+                  "avg_win": 0.017643412141096364,
+                  "avg_loss": -0.011485712177504714,
+                  "profit_factor": 4.608354763316753,
+                  "expectancy": 0.010361131061446094,
+                  "mean": 0.005180565530723047,
+                  "compounded": 0.041558200419853364,
+                  "exit_drawdown": -0.011485712177504714
+                }
+              },
+              "matched": {
+                "median": -0.0011632317625249623,
+                "low": -0.002504215369708157,
+                "high": 0.00023283667893024974,
+                "draws": 5000
+              }
+            },
+            "proposed": {
+              "trades": 11,
+              "opportunities": 100,
+              "win_rate": 0.5454545454545454,
+              "avg_win": 0.01820498703640831,
+              "avg_loss": -0.03404634533450113,
+              "profit_factor": 0.6416543164635111,
+              "expectancy": -0.0055456185867323446,
+              "mean": -0.0006100180445405578,
+              "compounded": -0.06558774605135986,
+              "exit_drawdown": -0.13435868207841684,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 1,
+                  "opportunities": 27,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.03962659560942927,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.03962659560942927,
+                  "mean": -0.0014676516892381212,
+                  "compounded": -0.03962659560942927,
+                  "exit_drawdown": -0.03962659560942927
+                },
+                "downtrend/low": {
+                  "trades": 0,
+                  "opportunities": 9,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 0,
+                  "opportunities": 15,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/high": {
+                  "trades": 0,
+                  "opportunities": 9,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/low": {
+                  "trades": 1,
+                  "opportunities": 7,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.003418935568816006,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.003418935568816006,
+                  "mean": -0.0004884193669737151,
+                  "compounded": -0.003418935568816006,
+                  "exit_drawdown": -0.003418935568816006
+                },
+                "range/normal": {
+                  "trades": 2,
+                  "opportunities": 20,
+                  "win_rate": 1.0,
+                  "avg_win": 0.027903302202484936,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.027903302202484936,
+                  "mean": 0.0027903302202484936,
+                  "compounded": 0.05635551032114572,
+                  "exit_drawdown": 0.0
+                },
+                "uptrend/high": {
+                  "trades": 2,
+                  "opportunities": 2,
+                  "win_rate": 0.5,
+                  "avg_win": 0.0004930813901908859,
+                  "avg_loss": -0.08503965697216076,
+                  "profit_factor": 0.005798252341872744,
+                  "expectancy": -0.04227328779098494,
+                  "mean": -0.04227328779098494,
+                  "compounded": -0.08458850705425103,
+                  "exit_drawdown": -0.08503965697216076
+                },
+                "uptrend/low": {
+                  "trades": 1,
+                  "opportunities": 3,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.030660826344594883,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.030660826344594883,
+                  "mean": -0.010220275448198294,
+                  "compounded": -0.030660826344594883,
+                  "exit_drawdown": -0.030660826344594883
+                },
+                "uptrend/normal": {
+                  "trades": 4,
+                  "opportunities": 8,
+                  "win_rate": 0.75,
+                  "avg_win": 0.017643412141096364,
+                  "avg_loss": -0.011485712177504714,
+                  "profit_factor": 4.608354763316753,
+                  "expectancy": 0.010361131061446094,
+                  "mean": 0.005180565530723047,
+                  "compounded": 0.041558200419853364,
+                  "exit_drawdown": -0.011485712177504714
+                }
+              },
+              "matched": {
+                "median": -0.0013096265957739633,
+                "low": -0.0027019298181041066,
+                "high": 0.0001407898189246408,
+                "draws": 5000
+              }
+            },
+            "changed": 2,
+            "delta": {
+              "method": "UTC-day moving-block bootstrap",
+              "n": 100,
+              "days": 100,
+              "block_days": 3,
+              "confidence": 0.95,
+              "interval": [
+                0.0,
+                0.0007274418194726473
+              ],
+              "mean": 0.00028497337096394126
+            }
+          },
+          "15": {
+            "fixed": {
+              "trades": 11,
+              "opportunities": 100,
+              "win_rate": 0.36363636363636365,
+              "avg_win": 0.020961256992277952,
+              "avg_loss": -0.029458560115319436,
+              "profit_factor": 0.40660035967663116,
+              "expectancy": -0.011124081167102203,
+              "mean": -0.0012236489283812425,
+              "compounded": -0.12154006667110895,
+              "exit_drawdown": -0.16300860009483475,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 1,
+                  "opportunities": 27,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.042567155716015125,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.042567155716015125,
+                  "mean": -0.0015765613228153749,
+                  "compounded": -0.042567155716015104,
+                  "exit_drawdown": -0.042567155716015104
+                },
+                "downtrend/low": {
+                  "trades": 0,
+                  "opportunities": 9,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 0,
+                  "opportunities": 15,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/high": {
+                  "trades": 0,
+                  "opportunities": 9,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/low": {
+                  "trades": 2,
+                  "opportunities": 7,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.012569845329153773,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.012569845329153773,
+                  "mean": -0.003591384379758221,
+                  "compounded": -0.02501958645258151,
+                  "exit_drawdown": -0.02501958645258151
+                },
+                "range/normal": {
+                  "trades": 1,
+                  "opportunities": 20,
+                  "win_rate": 1.0,
+                  "avg_win": 0.03999418690045765,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.03999418690045765,
+                  "mean": 0.0019997093450228823,
+                  "compounded": 0.03999418690045764,
+                  "exit_drawdown": 0.0
+                },
+                "uptrend/high": {
+                  "trades": 2,
+                  "opportunities": 2,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.04520987785929846,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.04520987785929846,
+                  "mean": -0.04520987785929846,
+                  "compounded": -0.09019930222365125,
+                  "exit_drawdown": -0.09019930222365125
+                },
+                "uptrend/low": {
+                  "trades": 1,
+                  "opportunities": 3,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.03361483510507799,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.03361483510507799,
+                  "mean": -0.011204945035025997,
+                  "compounded": -0.03361483510507801,
+                  "exit_drawdown": -0.03361483510507801
+                },
+                "uptrend/normal": {
+                  "trades": 4,
+                  "opportunities": 8,
+                  "win_rate": 0.75,
+                  "avg_win": 0.014616947022884718,
+                  "avg_loss": -0.014468483609238457,
+                  "profit_factor": 3.030783477589482,
+                  "expectancy": 0.0073455893648539244,
+                  "mean": 0.0036727946824269622,
+                  "compounded": 0.02917757189462855,
+                  "exit_drawdown": -0.01446848360923847
+                }
+              },
+              "matched": {
+                "median": -0.0014914869148811747,
+                "low": -0.0028304590466535946,
+                "high": -9.75125760881457e-05,
+                "draws": 5000
+              }
+            },
+            "proposed": {
+              "trades": 11,
+              "opportunities": 100,
+              "win_rate": 0.45454545454545453,
+              "avg_win": 0.018714747113403315,
+              "avg_loss": -0.031247339552398546,
+              "profit_factor": 0.49910241377031545,
+              "expectancy": -0.008537300158852245,
+              "mean": -0.000939103017473747,
+              "compounded": -0.09606683980005437,
+              "exit_drawdown": -0.1470360974317395,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 1,
+                  "opportunities": 27,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.042567155716015125,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.042567155716015125,
+                  "mean": -0.0015765613228153749,
+                  "compounded": -0.042567155716015104,
+                  "exit_drawdown": -0.042567155716015104
+                },
+                "downtrend/low": {
+                  "trades": 0,
+                  "opportunities": 9,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 0,
+                  "opportunities": 15,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/high": {
+                  "trades": 0,
+                  "opportunities": 9,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/low": {
+                  "trades": 1,
+                  "opportunities": 7,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.006413807165462782,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.006413807165462782,
+                  "mean": -0.0009162581664946831,
+                  "compounded": -0.006413807165462804,
+                  "exit_drawdown": -0.006413807165462804
+                },
+                "range/normal": {
+                  "trades": 2,
+                  "opportunities": 20,
+                  "win_rate": 1.0,
+                  "avg_win": 0.02486144724918121,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.02486144724918121,
+                  "mean": 0.002486144724918121,
+                  "compounded": 0.050111986248332796,
+                  "exit_drawdown": 0.0
+                },
+                "uptrend/high": {
+                  "trades": 2,
+                  "opportunities": 2,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.04520987785929846,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.04520987785929846,
+                  "mean": -0.04520987785929846,
+                  "compounded": -0.09019930222365125,
+                  "exit_drawdown": -0.09019930222365125
+                },
+                "uptrend/low": {
+                  "trades": 1,
+                  "opportunities": 3,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.03361483510507799,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.03361483510507799,
+                  "mean": -0.011204945035025997,
+                  "compounded": -0.03361483510507801,
+                  "exit_drawdown": -0.03361483510507801
+                },
+                "uptrend/normal": {
+                  "trades": 4,
+                  "opportunities": 8,
+                  "win_rate": 0.75,
+                  "avg_win": 0.014616947022884718,
+                  "avg_loss": -0.014468483609238457,
+                  "profit_factor": 3.030783477589482,
+                  "expectancy": 0.0073455893648539244,
+                  "mean": 0.0036727946824269622,
+                  "compounded": 0.02917757189462855,
+                  "exit_drawdown": -0.01446848360923847
+                }
+              },
+              "matched": {
+                "median": -0.0016376621558803024,
+                "low": -0.00302787692337695,
+                "high": -0.00018942136580374632,
+                "draws": 5000
+              }
+            },
+            "changed": 2,
+            "delta": {
+              "method": "UTC-day moving-block bootstrap",
+              "n": 100,
+              "days": 100,
+              "block_days": 3,
+              "confidence": 0.95,
+              "interval": [
+                0.0,
+                0.0007563506567434383
+              ],
+              "mean": 0.00028454591090749535
+            }
+          },
+          "30": {
+            "fixed": {
+              "trades": 11,
+              "opportunities": 100,
+              "win_rate": 0.2727272727272727,
+              "avg_win": 0.024347982861641842,
+              "avg_loss": -0.02853432408884051,
+              "profit_factor": 0.31998282295695013,
+              "expectancy": -0.014111876738708961,
+              "mean": -0.0015523064412579857,
+              "compounded": -0.15031609068315854,
+              "exit_drawdown": -0.17821155696085988,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 1,
+                  "opportunities": 27,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.045507715822600985,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.045507715822600985,
+                  "mean": -0.001685470956392629,
+                  "compounded": -0.045507715822600936,
+                  "exit_drawdown": -0.045507715822600936
+                },
+                "downtrend/low": {
+                  "trades": 0,
+                  "opportunities": 9,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 0,
+                  "opportunities": 15,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/high": {
+                  "trades": 0,
+                  "opportunities": 9,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/low": {
+                  "trades": 2,
+                  "opportunities": 7,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.015555468996661301,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.015555468996661301,
+                  "mean": -0.0044444197133318005,
+                  "compounded": -0.030906748407804163,
+                  "exit_drawdown": -0.030906748407804163
+                },
+                "range/normal": {
+                  "trades": 1,
+                  "opportunities": 20,
+                  "win_rate": 1.0,
+                  "avg_win": 0.03692959873786307,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.03692959873786307,
+                  "mean": 0.0018464799368931536,
+                  "compounded": 0.036929598737863056,
+                  "exit_drawdown": 0.0
+                },
+                "uptrend/high": {
+                  "trades": 2,
+                  "opportunities": 2,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.048146467927611986,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.048146467927611986,
+                  "mean": -0.048146467927611986,
+                  "compounded": -0.09579285850092345,
+                  "exit_drawdown": -0.09579285850092345
+                },
+                "uptrend/low": {
+                  "trades": 1,
+                  "opportunities": 3,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.0365688438655611,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.0365688438655611,
+                  "mean": -0.0121896146218537,
+                  "compounded": -0.03656884386556114,
+                  "exit_drawdown": -0.03656884386556114
+                },
+                "uptrend/normal": {
+                  "trades": 4,
+                  "opportunities": 8,
+                  "win_rate": 0.5,
+                  "avg_win": 0.018057174923531226,
+                  "avg_loss": -0.009397079587007716,
+                  "profit_factor": 1.9215730543026206,
+                  "expectancy": 0.004330047668261754,
+                  "mean": 0.002165023834130877,
+                  "compounded": 0.016907643479246115,
+                  "exit_drawdown": -0.017451255040972224
+                }
+              },
+              "matched": {
+                "median": -0.0018197420672373872,
+                "low": -0.003156702723599032,
+                "high": -0.0004278618311065411,
+                "draws": 5000
+              }
+            },
+            "proposed": {
+              "trades": 11,
+              "opportunities": 100,
+              "win_rate": 0.36363636363636365,
+              "avg_win": 0.019938383609704353,
+              "avg_loss": -0.02951033335421586,
+              "profit_factor": 0.3860804256574262,
+              "expectancy": -0.01152898173097215,
+              "mean": -0.0012681879904069362,
+              "compounded": -0.1256394645428941,
+              "exit_drawdown": -0.15998125234006477,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 1,
+                  "opportunities": 27,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.045507715822600985,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.045507715822600985,
+                  "mean": -0.001685470956392629,
+                  "compounded": -0.045507715822600936,
+                  "exit_drawdown": -0.045507715822600936
+                },
+                "downtrend/low": {
+                  "trades": 0,
+                  "opportunities": 9,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 0,
+                  "opportunities": 15,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/high": {
+                  "trades": 0,
+                  "opportunities": 9,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/low": {
+                  "trades": 1,
+                  "opportunities": 7,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.009408678762109558,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.009408678762109558,
+                  "mean": -0.001344096966015651,
+                  "compounded": -0.009408678762109601,
+                  "exit_drawdown": -0.009408678762109601
+                },
+                "range/normal": {
+                  "trades": 2,
+                  "opportunities": 20,
+                  "win_rate": 1.0,
+                  "avg_win": 0.02181959229587748,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.02181959229587748,
+                  "mean": 0.002181959229587748,
+                  "compounded": 0.04388696690503635,
+                  "exit_drawdown": 0.0
+                },
+                "uptrend/high": {
+                  "trades": 2,
+                  "opportunities": 2,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.048146467927611986,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.048146467927611986,
+                  "mean": -0.048146467927611986,
+                  "compounded": -0.09579285850092345,
+                  "exit_drawdown": -0.09579285850092345
+                },
+                "uptrend/low": {
+                  "trades": 1,
+                  "opportunities": 3,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.0365688438655611,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.0365688438655611,
+                  "mean": -0.0121896146218537,
+                  "compounded": -0.03656884386556114,
+                  "exit_drawdown": -0.03656884386556114
+                },
+                "uptrend/normal": {
+                  "trades": 4,
+                  "opportunities": 8,
+                  "win_rate": 0.5,
+                  "avg_win": 0.018057174923531226,
+                  "avg_loss": -0.009397079587007716,
+                  "profit_factor": 1.9215730543026206,
+                  "expectancy": 0.004330047668261754,
+                  "mean": 0.002165023834130877,
+                  "compounded": 0.016907643479246115,
+                  "exit_drawdown": -0.017451255040972224
+                }
+              },
+              "matched": {
+                "median": -0.0019656977159866413,
+                "low": -0.0033538240286497944,
+                "high": -0.0005196325505321331,
+                "draws": 5000
+              }
+            },
+            "changed": 2,
+            "delta": {
+              "method": "UTC-day moving-block bootstrap",
+              "n": 100,
+              "days": 100,
+              "block_days": 3,
+              "confidence": 0.95,
+              "interval": [
+                0.0,
+                0.0007852594940142293
+              ],
+              "mean": 0.0002841184508510494
+            }
+          }
+        }
+      },
+      "extension": {
+        "start": "2026-03-23 12:00:00+00:00",
+        "end": "2026-12-14 04:00:00+00:00",
+        "buy_hold_net": -0.3270629787449472,
+        "costs": {
+          "0": {
+            "fixed": {
+              "trades": 49,
+              "opportunities": 145,
+              "win_rate": 0.4897959183673469,
+              "avg_win": 0.018082185902334864,
+              "avg_loss": -0.015175207720414346,
+              "profit_factor": 1.1438985736511225,
+              "expectancy": 0.0011141279315444515,
+              "mean": 0.0003764984044529526,
+              "compounded": 0.043156686997428695,
+              "exit_drawdown": -0.07105829400834329,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 1,
+                  "opportunities": 29,
+                  "win_rate": 1.0,
+                  "avg_win": 0.012901520244066322,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.012901520244066322,
+                  "mean": 0.0004448800084160801,
+                  "compounded": 0.012901520244066322,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/low": {
+                  "trades": 0,
+                  "opportunities": 12,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 2,
+                  "opportunities": 15,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.023052629539950853,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.023052629539950853,
+                  "mean": -0.003073683938660114,
+                  "compounded": -0.04578001570828438,
+                  "exit_drawdown": -0.04578001570828438
+                },
+                "range/high": {
+                  "trades": 1,
+                  "opportunities": 4,
+                  "win_rate": 1.0,
+                  "avg_win": 0.009772491643853298,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.009772491643853298,
+                  "mean": 0.0024431229109633246,
+                  "compounded": 0.009772491643853298,
+                  "exit_drawdown": 0.0
+                },
+                "range/low": {
+                  "trades": 3,
+                  "opportunities": 13,
+                  "win_rate": 0.3333333333333333,
+                  "avg_win": 0.008408986813875696,
+                  "avg_loss": -0.005581646560133879,
+                  "profit_factor": 0.7532711649941878,
+                  "expectancy": -0.0009181021021306875,
+                  "mean": -0.0002118697158763125,
+                  "compounded": -0.0028253967478256703,
+                  "exit_drawdown": -0.011140701549276155
+                },
+                "range/normal": {
+                  "trades": 12,
+                  "opportunities": 33,
+                  "win_rate": 0.5833333333333334,
+                  "avg_win": 0.0220189608783735,
+                  "avg_loss": -0.008536167633634295,
+                  "profit_factor": 3.611286299985468,
+                  "expectancy": 0.009287657331703586,
+                  "mean": 0.003377329938801304,
+                  "compounded": 0.11414877249422761,
+                  "exit_drawdown": -0.02005767017279725
+                },
+                "uptrend/high": {
+                  "trades": 8,
+                  "opportunities": 8,
+                  "win_rate": 0.5,
+                  "avg_win": 0.03258336195214978,
+                  "avg_loss": -0.014570832376362669,
+                  "profit_factor": 2.236204570234964,
+                  "expectancy": 0.009006264787893556,
+                  "mean": 0.009006264787893556,
+                  "compounded": 0.06993763525474384,
+                  "exit_drawdown": -0.03475693122206225
+                },
+                "uptrend/low": {
+                  "trades": 8,
+                  "opportunities": 15,
+                  "win_rate": 0.5,
+                  "avg_win": 0.012311627460327323,
+                  "avg_loss": -0.017901524194869456,
+                  "profit_factor": 0.6877418551798965,
+                  "expectancy": -0.002794948367271066,
+                  "mean": -0.0014906391292112352,
+                  "compounded": -0.023333854770315465,
+                  "exit_drawdown": -0.04872721809477354
+                },
+                "uptrend/normal": {
+                  "trades": 14,
+                  "opportunities": 16,
+                  "win_rate": 0.42857142857142855,
+                  "avg_win": 0.011529463192619752,
+                  "avg_loss": -0.01869267204463615,
+                  "profit_factor": 0.46259290131536296,
+                  "expectancy": -0.005740328371526477,
+                  "mean": -0.0050227873250856675,
+                  "compounded": -0.07935693279283185,
+                  "exit_drawdown": -0.07935693279283185
+                }
+              },
+              "matched": {
+                "median": 0.0005780128116801232,
+                "low": -0.0009619306220716498,
+                "high": 0.002101070514737526,
+                "draws": 5000
+              }
+            },
+            "proposed": {
+              "trades": 49,
+              "opportunities": 145,
+              "win_rate": 0.4897959183673469,
+              "avg_win": 0.018082185902334864,
+              "avg_loss": -0.015175207720414346,
+              "profit_factor": 1.1438985736511225,
+              "expectancy": 0.0011141279315444515,
+              "mean": 0.0003764984044529526,
+              "compounded": 0.043156686997428695,
+              "exit_drawdown": -0.07105829400834329,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 1,
+                  "opportunities": 29,
+                  "win_rate": 1.0,
+                  "avg_win": 0.012901520244066322,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.012901520244066322,
+                  "mean": 0.0004448800084160801,
+                  "compounded": 0.012901520244066322,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/low": {
+                  "trades": 0,
+                  "opportunities": 12,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 2,
+                  "opportunities": 15,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.023052629539950853,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.023052629539950853,
+                  "mean": -0.003073683938660114,
+                  "compounded": -0.04578001570828438,
+                  "exit_drawdown": -0.04578001570828438
+                },
+                "range/high": {
+                  "trades": 1,
+                  "opportunities": 4,
+                  "win_rate": 1.0,
+                  "avg_win": 0.009772491643853298,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.009772491643853298,
+                  "mean": 0.0024431229109633246,
+                  "compounded": 0.009772491643853298,
+                  "exit_drawdown": 0.0
+                },
+                "range/low": {
+                  "trades": 3,
+                  "opportunities": 13,
+                  "win_rate": 0.3333333333333333,
+                  "avg_win": 0.008408986813875696,
+                  "avg_loss": -0.005581646560133879,
+                  "profit_factor": 0.7532711649941878,
+                  "expectancy": -0.0009181021021306875,
+                  "mean": -0.0002118697158763125,
+                  "compounded": -0.0028253967478256703,
+                  "exit_drawdown": -0.011140701549276155
+                },
+                "range/normal": {
+                  "trades": 12,
+                  "opportunities": 33,
+                  "win_rate": 0.5833333333333334,
+                  "avg_win": 0.0220189608783735,
+                  "avg_loss": -0.008536167633634295,
+                  "profit_factor": 3.611286299985468,
+                  "expectancy": 0.009287657331703586,
+                  "mean": 0.003377329938801304,
+                  "compounded": 0.11414877249422761,
+                  "exit_drawdown": -0.02005767017279725
+                },
+                "uptrend/high": {
+                  "trades": 8,
+                  "opportunities": 8,
+                  "win_rate": 0.5,
+                  "avg_win": 0.03258336195214978,
+                  "avg_loss": -0.014570832376362669,
+                  "profit_factor": 2.236204570234964,
+                  "expectancy": 0.009006264787893556,
+                  "mean": 0.009006264787893556,
+                  "compounded": 0.06993763525474384,
+                  "exit_drawdown": -0.03475693122206225
+                },
+                "uptrend/low": {
+                  "trades": 8,
+                  "opportunities": 15,
+                  "win_rate": 0.5,
+                  "avg_win": 0.012311627460327323,
+                  "avg_loss": -0.017901524194869456,
+                  "profit_factor": 0.6877418551798965,
+                  "expectancy": -0.002794948367271066,
+                  "mean": -0.0014906391292112352,
+                  "compounded": -0.023333854770315465,
+                  "exit_drawdown": -0.04872721809477354
+                },
+                "uptrend/normal": {
+                  "trades": 14,
+                  "opportunities": 16,
+                  "win_rate": 0.42857142857142855,
+                  "avg_win": 0.011529463192619752,
+                  "avg_loss": -0.01869267204463615,
+                  "profit_factor": 0.46259290131536296,
+                  "expectancy": -0.005740328371526477,
+                  "mean": -0.0050227873250856675,
+                  "compounded": -0.07935693279283185,
+                  "exit_drawdown": -0.07935693279283185
+                }
+              },
+              "matched": {
+                "median": 0.0005780128116801232,
+                "low": -0.0009619306220716498,
+                "high": 0.002101070514737526,
+                "draws": 5000
+              }
+            },
+            "changed": 0,
+            "delta": {
+              "method": "UTC-day moving-block bootstrap",
+              "n": 145,
+              "days": 145,
+              "block_days": 3,
+              "confidence": 0.95,
+              "interval": [
+                0.0,
+                0.0
+              ],
+              "mean": 0.0
+            }
+          },
+          "15": {
+            "fixed": {
+              "trades": 49,
+              "opportunities": 145,
+              "win_rate": 0.42857142857142855,
+              "avg_win": 0.017546349277272028,
+              "avg_loss": -0.016462962663571536,
+              "profit_factor": 0.7993556340301566,
+              "expectancy": -0.0018875432603528645,
+              "mean": -0.0006378594466020025,
+              "compounded": -0.09960733669185295,
+              "exit_drawdown": -0.10970493429339057,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 1,
+                  "opportunities": 29,
+                  "win_rate": 1.0,
+                  "avg_win": 0.009882167963700223,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.009882167963700223,
+                  "mean": 0.000340764412541387,
+                  "compounded": 0.009882167963700228,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/low": {
+                  "trades": 0,
+                  "opportunities": 12,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 2,
+                  "opportunities": 15,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.026018050595640926,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.026018050595640926,
+                  "mean": -0.0034690734127521233,
+                  "compounded": -0.05156472451440797,
+                  "exit_drawdown": -0.05156472451440797
+                },
+                "range/high": {
+                  "trades": 1,
+                  "opportunities": 4,
+                  "win_rate": 1.0,
+                  "avg_win": 0.006757832906387518,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.006757832906387518,
+                  "mean": 0.0016894582265968795,
+                  "compounded": 0.00675783290638754,
+                  "exit_drawdown": 0.0
+                },
+                "range/low": {
+                  "trades": 3,
+                  "opportunities": 13,
+                  "win_rate": 0.3333333333333333,
+                  "avg_win": 0.005396373333654883,
+                  "avg_loss": -0.008573274090293678,
+                  "profit_factor": 0.3147206817850629,
+                  "expectancy": -0.003916724948977491,
+                  "mean": -0.0009038596036101902,
+                  "compounded": -0.011777389963393059,
+                  "exit_drawdown": -0.017081584688935947
+                },
+                "range/normal": {
+                  "trades": 12,
+                  "opportunities": 33,
+                  "win_rate": 0.4166666666666667,
+                  "avg_win": 0.027512323429921194,
+                  "avg_loss": -0.00889670100016194,
+                  "profit_factor": 2.208870410778461,
+                  "expectancy": 0.0062737258457060295,
+                  "mean": 0.0022813548529840113,
+                  "compounded": 0.07486414187101298,
+                  "exit_drawdown": -0.02888042376539235
+                },
+                "uptrend/high": {
+                  "trades": 8,
+                  "opportunities": 8,
+                  "win_rate": 0.375,
+                  "avg_win": 0.040209896468610576,
+                  "avg_loss": -0.0145375292560276,
+                  "profit_factor": 1.659562464588896,
+                  "expectancy": 0.005992755390711715,
+                  "mean": 0.005992755390711715,
+                  "compounded": 0.044626599085211716,
+                  "exit_drawdown": -0.04059151415999307
+                },
+                "uptrend/low": {
+                  "trades": 8,
+                  "opportunities": 15,
+                  "win_rate": 0.5,
+                  "avg_win": 0.009293160019136833,
+                  "avg_loss": -0.020874671908577152,
+                  "profit_factor": 0.44518831528644937,
+                  "expectancy": -0.00579075594472016,
+                  "mean": -0.0030884031705174183,
+                  "compounded": -0.04656488039130524,
+                  "exit_drawdown": -0.05733503952058239
+                },
+                "uptrend/normal": {
+                  "trades": 14,
+                  "opportunities": 16,
+                  "win_rate": 0.42857142857142855,
+                  "avg_win": 0.008512168997830822,
+                  "avg_loss": -0.021664633036569195,
+                  "profit_factor": 0.2946796623601664,
+                  "expectancy": -0.008731717878969187,
+                  "mean": -0.007640253144098039,
+                  "compounded": -0.11739183206624793,
+                  "exit_drawdown": -0.11739183206624793
+                }
+              },
+              "matched": {
+                "median": -0.00043664731098567284,
+                "low": -0.001974280829586818,
+                "high": 0.0010841258055171437,
+                "draws": 5000
+              }
+            },
+            "proposed": {
+              "trades": 49,
+              "opportunities": 145,
+              "win_rate": 0.42857142857142855,
+              "avg_win": 0.017546349277272028,
+              "avg_loss": -0.016462962663571536,
+              "profit_factor": 0.7993556340301566,
+              "expectancy": -0.0018875432603528645,
+              "mean": -0.0006378594466020025,
+              "compounded": -0.09960733669185295,
+              "exit_drawdown": -0.10970493429339057,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 1,
+                  "opportunities": 29,
+                  "win_rate": 1.0,
+                  "avg_win": 0.009882167963700223,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.009882167963700223,
+                  "mean": 0.000340764412541387,
+                  "compounded": 0.009882167963700228,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/low": {
+                  "trades": 0,
+                  "opportunities": 12,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 2,
+                  "opportunities": 15,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.026018050595640926,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.026018050595640926,
+                  "mean": -0.0034690734127521233,
+                  "compounded": -0.05156472451440797,
+                  "exit_drawdown": -0.05156472451440797
+                },
+                "range/high": {
+                  "trades": 1,
+                  "opportunities": 4,
+                  "win_rate": 1.0,
+                  "avg_win": 0.006757832906387518,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.006757832906387518,
+                  "mean": 0.0016894582265968795,
+                  "compounded": 0.00675783290638754,
+                  "exit_drawdown": 0.0
+                },
+                "range/low": {
+                  "trades": 3,
+                  "opportunities": 13,
+                  "win_rate": 0.3333333333333333,
+                  "avg_win": 0.005396373333654883,
+                  "avg_loss": -0.008573274090293678,
+                  "profit_factor": 0.3147206817850629,
+                  "expectancy": -0.003916724948977491,
+                  "mean": -0.0009038596036101902,
+                  "compounded": -0.011777389963393059,
+                  "exit_drawdown": -0.017081584688935947
+                },
+                "range/normal": {
+                  "trades": 12,
+                  "opportunities": 33,
+                  "win_rate": 0.4166666666666667,
+                  "avg_win": 0.027512323429921194,
+                  "avg_loss": -0.00889670100016194,
+                  "profit_factor": 2.208870410778461,
+                  "expectancy": 0.0062737258457060295,
+                  "mean": 0.0022813548529840113,
+                  "compounded": 0.07486414187101298,
+                  "exit_drawdown": -0.02888042376539235
+                },
+                "uptrend/high": {
+                  "trades": 8,
+                  "opportunities": 8,
+                  "win_rate": 0.375,
+                  "avg_win": 0.040209896468610576,
+                  "avg_loss": -0.0145375292560276,
+                  "profit_factor": 1.659562464588896,
+                  "expectancy": 0.005992755390711715,
+                  "mean": 0.005992755390711715,
+                  "compounded": 0.044626599085211716,
+                  "exit_drawdown": -0.04059151415999307
+                },
+                "uptrend/low": {
+                  "trades": 8,
+                  "opportunities": 15,
+                  "win_rate": 0.5,
+                  "avg_win": 0.009293160019136833,
+                  "avg_loss": -0.020874671908577152,
+                  "profit_factor": 0.44518831528644937,
+                  "expectancy": -0.00579075594472016,
+                  "mean": -0.0030884031705174183,
+                  "compounded": -0.04656488039130524,
+                  "exit_drawdown": -0.05733503952058239
+                },
+                "uptrend/normal": {
+                  "trades": 14,
+                  "opportunities": 16,
+                  "win_rate": 0.42857142857142855,
+                  "avg_win": 0.008512168997830822,
+                  "avg_loss": -0.021664633036569195,
+                  "profit_factor": 0.2946796623601664,
+                  "expectancy": -0.008731717878969187,
+                  "mean": -0.007640253144098039,
+                  "compounded": -0.11739183206624793,
+                  "exit_drawdown": -0.11739183206624793
+                }
+              },
+              "matched": {
+                "median": -0.00043664731098567284,
+                "low": -0.001974280829586818,
+                "high": 0.0010841258055171437,
+                "draws": 5000
+              }
+            },
+            "changed": 0,
+            "delta": {
+              "method": "UTC-day moving-block bootstrap",
+              "n": 145,
+              "days": 145,
+              "block_days": 3,
+              "confidence": 0.95,
+              "interval": [
+                0.0,
+                0.0
+              ],
+              "mean": 0.0
+            }
+          },
+          "30": {
+            "fixed": {
+              "trades": 49,
+              "opportunities": 145,
+              "win_rate": 0.3469387755102041,
+              "avg_win": 0.01838091889256814,
+              "avg_loss": -0.017251472791684916,
+              "profit_factor": 0.5660306966013602,
+              "expectancy": -0.004889214452250182,
+              "mean": -0.001652217297656958,
+              "compounded": -0.22317755655281613,
+              "exit_drawdown": -0.22847240820987835,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 1,
+                  "opportunities": 29,
+                  "win_rate": 1.0,
+                  "avg_win": 0.006862815683334123,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.006862815683334123,
+                  "mean": 0.0002366488166666939,
+                  "compounded": 0.006862815683334134,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/low": {
+                  "trades": 0,
+                  "opportunities": 12,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 2,
+                  "opportunities": 15,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.028983471651331,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.028983471651331,
+                  "mean": -0.0038644628868441332,
+                  "compounded": -0.05733184680426817,
+                  "exit_drawdown": -0.05733184680426817
+                },
+                "range/high": {
+                  "trades": 1,
+                  "opportunities": 4,
+                  "win_rate": 1.0,
+                  "avg_win": 0.003743174168921738,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.003743174168921738,
+                  "mean": 0.0009357935422304345,
+                  "compounded": 0.0037431741689217812,
+                  "exit_drawdown": 0.0
+                },
+                "range/low": {
+                  "trades": 3,
+                  "opportunities": 13,
+                  "win_rate": 0.3333333333333333,
+                  "avg_win": 0.002383759853434069,
+                  "avg_loss": -0.011564901620453477,
+                  "profit_factor": 0.10306010079749378,
+                  "expectancy": -0.006915347795824295,
+                  "mean": -0.0015958494913440682,
+                  "compounded": -0.02067564570925029,
+                  "exit_drawdown": -0.023004568196571706
+                },
+                "range/normal": {
+                  "trades": 12,
+                  "opportunities": 33,
+                  "win_rate": 0.3333333333333333,
+                  "avg_win": 0.03110515197280706,
+                  "avg_loss": -0.010662884446840819,
+                  "profit_factor": 1.4585711834297728,
+                  "expectancy": 0.003259794359708475,
+                  "mean": 0.001185379767166718,
+                  "compounded": 0.0368529887247222,
+                  "exit_drawdown": -0.03765006162836848
+                },
+                "uptrend/high": {
+                  "trades": 8,
+                  "opportunities": 8,
+                  "win_rate": 0.25,
+                  "avg_win": 0.056591404384106564,
+                  "avg_loss": -0.014891473469995689,
+                  "profit_factor": 1.2667518428835718,
+                  "expectancy": 0.002979245993529875,
+                  "mean": 0.002979245993529875,
+                  "compounded": 0.019841027340167017,
+                  "exit_drawdown": -0.0464084104128919
+                },
+                "uptrend/low": {
+                  "trades": 8,
+                  "opportunities": 15,
+                  "win_rate": 0.375,
+                  "avg_win": 0.009126417037876653,
+                  "avg_loss": -0.019534351858196797,
+                  "profit_factor": 0.2803190125004467,
+                  "expectancy": -0.008786563522169253,
+                  "mean": -0.004686167211823602,
+                  "compounded": -0.06931096373663936,
+                  "exit_drawdown": -0.06931096373663936
+                },
+                "uptrend/normal": {
+                  "trades": 14,
+                  "opportunities": 16,
+                  "win_rate": 0.35714285714285715,
+                  "avg_win": 0.006900640738979426,
+                  "avg_loss": -0.022069634122740413,
+                  "profit_factor": 0.1737087836668214,
+                  "expectancy": -0.011723107386411899,
+                  "mean": -0.01025771896311041,
+                  "compounded": -0.15396329318515056,
+                  "exit_drawdown": -0.15396329318515056
+                }
+              },
+              "matched": {
+                "median": -0.001451307433651469,
+                "low": -0.0029866310371019864,
+                "high": 6.718109629676159e-05,
+                "draws": 5000
+              }
+            },
+            "proposed": {
+              "trades": 49,
+              "opportunities": 145,
+              "win_rate": 0.3469387755102041,
+              "avg_win": 0.01838091889256814,
+              "avg_loss": -0.017251472791684916,
+              "profit_factor": 0.5660306966013602,
+              "expectancy": -0.004889214452250182,
+              "mean": -0.001652217297656958,
+              "compounded": -0.22317755655281613,
+              "exit_drawdown": -0.22847240820987835,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 1,
+                  "opportunities": 29,
+                  "win_rate": 1.0,
+                  "avg_win": 0.006862815683334123,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.006862815683334123,
+                  "mean": 0.0002366488166666939,
+                  "compounded": 0.006862815683334134,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/low": {
+                  "trades": 0,
+                  "opportunities": 12,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 2,
+                  "opportunities": 15,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.028983471651331,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.028983471651331,
+                  "mean": -0.0038644628868441332,
+                  "compounded": -0.05733184680426817,
+                  "exit_drawdown": -0.05733184680426817
+                },
+                "range/high": {
+                  "trades": 1,
+                  "opportunities": 4,
+                  "win_rate": 1.0,
+                  "avg_win": 0.003743174168921738,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.003743174168921738,
+                  "mean": 0.0009357935422304345,
+                  "compounded": 0.0037431741689217812,
+                  "exit_drawdown": 0.0
+                },
+                "range/low": {
+                  "trades": 3,
+                  "opportunities": 13,
+                  "win_rate": 0.3333333333333333,
+                  "avg_win": 0.002383759853434069,
+                  "avg_loss": -0.011564901620453477,
+                  "profit_factor": 0.10306010079749378,
+                  "expectancy": -0.006915347795824295,
+                  "mean": -0.0015958494913440682,
+                  "compounded": -0.02067564570925029,
+                  "exit_drawdown": -0.023004568196571706
+                },
+                "range/normal": {
+                  "trades": 12,
+                  "opportunities": 33,
+                  "win_rate": 0.3333333333333333,
+                  "avg_win": 0.03110515197280706,
+                  "avg_loss": -0.010662884446840819,
+                  "profit_factor": 1.4585711834297728,
+                  "expectancy": 0.003259794359708475,
+                  "mean": 0.001185379767166718,
+                  "compounded": 0.0368529887247222,
+                  "exit_drawdown": -0.03765006162836848
+                },
+                "uptrend/high": {
+                  "trades": 8,
+                  "opportunities": 8,
+                  "win_rate": 0.25,
+                  "avg_win": 0.056591404384106564,
+                  "avg_loss": -0.014891473469995689,
+                  "profit_factor": 1.2667518428835718,
+                  "expectancy": 0.002979245993529875,
+                  "mean": 0.002979245993529875,
+                  "compounded": 0.019841027340167017,
+                  "exit_drawdown": -0.0464084104128919
+                },
+                "uptrend/low": {
+                  "trades": 8,
+                  "opportunities": 15,
+                  "win_rate": 0.375,
+                  "avg_win": 0.009126417037876653,
+                  "avg_loss": -0.019534351858196797,
+                  "profit_factor": 0.2803190125004467,
+                  "expectancy": -0.008786563522169253,
+                  "mean": -0.004686167211823602,
+                  "compounded": -0.06931096373663936,
+                  "exit_drawdown": -0.06931096373663936
+                },
+                "uptrend/normal": {
+                  "trades": 14,
+                  "opportunities": 16,
+                  "win_rate": 0.35714285714285715,
+                  "avg_win": 0.006900640738979426,
+                  "avg_loss": -0.022069634122740413,
+                  "profit_factor": 0.1737087836668214,
+                  "expectancy": -0.011723107386411899,
+                  "mean": -0.01025771896311041,
+                  "compounded": -0.15396329318515056,
+                  "exit_drawdown": -0.15396329318515056
+                }
+              },
+              "matched": {
+                "median": -0.001451307433651469,
+                "low": -0.0029866310371019864,
+                "high": 6.718109629676159e-05,
+                "draws": 5000
+              }
+            },
+            "changed": 0,
+            "delta": {
+              "method": "UTC-day moving-block bootstrap",
+              "n": 145,
+              "days": 145,
+              "block_days": 3,
+              "confidence": 0.95,
+              "interval": [
+                0.0,
+                0.0
+              ],
+              "mean": 0.0
+            }
+          }
+        }
+      }
+    }
+  },
+  "ETH": {
+    "sha256": "648d1fd60f8e55765471fb8bd653c2f3da4c288e5dabd3c7a2e7d4f93b515078",
+    "interval": "4h",
+    "bars": 9000,
+    "source": "Binance",
+    "start": "2022-11-06 00:00:00+00:00",
+    "end": "2026-12-14 20:00:00+00:00",
+    "windows": {
+      "later": {
+        "start": "2025-09-21 04:00:00+00:00",
+        "end": "2026-03-23 08:00:00+00:00",
+        "buy_hold_net": -0.545594602591185,
+        "costs": {
+          "0": {
+            "fixed": {
+              "trades": 10,
+              "opportunities": 100,
+              "win_rate": 0.4,
+              "avg_win": 0.0310375414955939,
+              "avg_loss": -0.05594906621398471,
+              "profit_factor": 0.3698309146261311,
+              "expectancy": -0.021154423130153265,
+              "mean": -0.0021154423130153267,
+              "compounded": -0.2049941630626052,
+              "exit_drawdown": -0.23768515680498492,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 1,
+                  "opportunities": 23,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.052809568946499574,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.052809568946499574,
+                  "mean": -0.002296068215065199,
+                  "compounded": -0.052809568946499574,
+                  "exit_drawdown": -0.052809568946499574
+                },
+                "downtrend/low": {
+                  "trades": 0,
+                  "opportunities": 5,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 0,
+                  "opportunities": 24,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/high": {
+                  "trades": 0,
+                  "opportunities": 7,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/low": {
+                  "trades": 3,
+                  "opportunities": 12,
+                  "win_rate": 0.3333333333333333,
+                  "avg_win": 0.004236762333587496,
+                  "avg_loss": -0.0601362577752006,
+                  "profit_factor": 0.035226355033806916,
+                  "expectancy": -0.038678584405604566,
+                  "mean": -0.009669646101401141,
+                  "compounded": -0.11318757136984336,
+                  "exit_drawdown": -0.11318757136984336
+                },
+                "range/normal": {
+                  "trades": 3,
+                  "opportunities": 20,
+                  "win_rate": 0.6666666666666666,
+                  "avg_win": 0.03526903050603947,
+                  "avg_loss": -0.13281089214417374,
+                  "profit_factor": 0.5311165362514535,
+                  "expectancy": -0.020757610377364937,
+                  "mean": -0.0031136415566047405,
+                  "compounded": -0.07056799067291186,
+                  "exit_drawdown": -0.13281089214417374
+                },
+                "uptrend/low": {
+                  "trades": 1,
+                  "opportunities": 5,
+                  "win_rate": 1.0,
+                  "avg_win": 0.049375342636709174,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.049375342636709174,
+                  "mean": 0.009875068527341834,
+                  "compounded": 0.049375342636709174,
+                  "exit_drawdown": 0.0
+                },
+                "uptrend/normal": {
+                  "trades": 2,
+                  "opportunities": 4,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.014900710321416877,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.014900710321416877,
+                  "mean": -0.007450355160708438,
+                  "compounded": -0.02959558543330132,
+                  "exit_drawdown": -0.02959558543330132
+                }
+              },
+              "matched": {
+                "median": -0.0009074556735927141,
+                "low": -0.0031884841817180084,
+                "high": 0.001288538525115395,
+                "draws": 5000
+              }
+            },
+            "proposed": {
+              "trades": 10,
+              "opportunities": 100,
+              "win_rate": 0.4,
+              "avg_win": 0.0310375414955939,
+              "avg_loss": -0.05594906621398471,
+              "profit_factor": 0.3698309146261311,
+              "expectancy": -0.021154423130153265,
+              "mean": -0.0021154423130153267,
+              "compounded": -0.2049941630626052,
+              "exit_drawdown": -0.23768515680498492,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 1,
+                  "opportunities": 23,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.052809568946499574,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.052809568946499574,
+                  "mean": -0.002296068215065199,
+                  "compounded": -0.052809568946499574,
+                  "exit_drawdown": -0.052809568946499574
+                },
+                "downtrend/low": {
+                  "trades": 0,
+                  "opportunities": 5,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 0,
+                  "opportunities": 24,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/high": {
+                  "trades": 0,
+                  "opportunities": 7,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/low": {
+                  "trades": 3,
+                  "opportunities": 12,
+                  "win_rate": 0.3333333333333333,
+                  "avg_win": 0.004236762333587496,
+                  "avg_loss": -0.0601362577752006,
+                  "profit_factor": 0.035226355033806916,
+                  "expectancy": -0.038678584405604566,
+                  "mean": -0.009669646101401141,
+                  "compounded": -0.11318757136984336,
+                  "exit_drawdown": -0.11318757136984336
+                },
+                "range/normal": {
+                  "trades": 3,
+                  "opportunities": 20,
+                  "win_rate": 0.6666666666666666,
+                  "avg_win": 0.03526903050603947,
+                  "avg_loss": -0.13281089214417374,
+                  "profit_factor": 0.5311165362514535,
+                  "expectancy": -0.020757610377364937,
+                  "mean": -0.0031136415566047405,
+                  "compounded": -0.07056799067291186,
+                  "exit_drawdown": -0.13281089214417374
+                },
+                "uptrend/low": {
+                  "trades": 1,
+                  "opportunities": 5,
+                  "win_rate": 1.0,
+                  "avg_win": 0.049375342636709174,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.049375342636709174,
+                  "mean": 0.009875068527341834,
+                  "compounded": 0.049375342636709174,
+                  "exit_drawdown": 0.0
+                },
+                "uptrend/normal": {
+                  "trades": 2,
+                  "opportunities": 4,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.014900710321416877,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.014900710321416877,
+                  "mean": -0.007450355160708438,
+                  "compounded": -0.02959558543330132,
+                  "exit_drawdown": -0.02959558543330132
+                }
+              },
+              "matched": {
+                "median": -0.0009074556735927141,
+                "low": -0.0031884841817180084,
+                "high": 0.001288538525115395,
+                "draws": 5000
+              }
+            },
+            "changed": 0,
+            "delta": {
+              "method": "UTC-day moving-block bootstrap",
+              "n": 100,
+              "days": 100,
+              "block_days": 3,
+              "confidence": 0.95,
+              "interval": [
+                0.0,
+                0.0
+              ],
+              "mean": 0.0
+            }
+          },
+          "15": {
+            "fixed": {
+              "trades": 10,
+              "opportunities": 100,
+              "win_rate": 0.4,
+              "avg_win": 0.02799098518335051,
+              "avg_loss": -0.05886514261466374,
+              "profit_factor": 0.3170069069747201,
+              "expectancy": -0.024122691495458034,
+              "mean": -0.0024122691495458036,
+              "compounded": -0.22881324690340177,
+              "exit_drawdown": -0.2547205847513693,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 1,
+                  "opportunities": 23,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.055730354593079824,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.055730354593079824,
+                  "mean": -0.0024230588953512966,
+                  "compounded": -0.055730354593079845,
+                  "exit_drawdown": -0.055730354593079845
+                },
+                "downtrend/low": {
+                  "trades": 0,
+                  "opportunities": 5,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 0,
+                  "opportunities": 24,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/high": {
+                  "trades": 0,
+                  "opportunities": 7,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/low": {
+                  "trades": 3,
+                  "opportunities": 12,
+                  "win_rate": 0.3333333333333333,
+                  "avg_win": 0.0012304071900871147,
+                  "avg_loss": -0.0630460533885378,
+                  "profit_factor": 0.00975800326869319,
+                  "expectancy": -0.04162056652899616,
+                  "mean": -0.01040514163224904,
+                  "compounded": -0.12130945318080966,
+                  "exit_drawdown": -0.12130945318080966
+                },
+                "range/normal": {
+                  "trades": 3,
+                  "opportunities": 20,
+                  "win_rate": 0.6666666666666666,
+                  "avg_win": 0.03221612696028041,
+                  "avg_loss": -0.13561167580595748,
+                  "profit_factor": 0.4751232040871976,
+                  "expectancy": -0.02372647396179889,
+                  "mean": -0.0035589710942698334,
+                  "compounded": -0.07902565958912144,
+                  "exit_drawdown": -0.13561167580595745
+                },
+                "uptrend/low": {
+                  "trades": 1,
+                  "opportunities": 5,
+                  "win_rate": 1.0,
+                  "avg_win": 0.04630127962275411,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.04630127962275411,
+                  "mean": 0.009260255924550823,
+                  "compounded": 0.04630127962275421,
+                  "exit_drawdown": 0.0
+                },
+                "uptrend/normal": {
+                  "trades": 2,
+                  "opportunities": 4,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.017878359255934752,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.017878359255934752,
+                  "mean": -0.008939179627967376,
+                  "compounded": -0.0354532301893008,
+                  "exit_drawdown": -0.0354532301893008
+                }
+              },
+              "matched": {
+                "median": -0.001206094490082325,
+                "low": -0.0034837014554454314,
+                "high": 0.000986605717327722,
+                "draws": 5000
+              }
+            },
+            "proposed": {
+              "trades": 10,
+              "opportunities": 100,
+              "win_rate": 0.4,
+              "avg_win": 0.02799098518335051,
+              "avg_loss": -0.05886514261466374,
+              "profit_factor": 0.3170069069747201,
+              "expectancy": -0.024122691495458034,
+              "mean": -0.0024122691495458036,
+              "compounded": -0.22881324690340177,
+              "exit_drawdown": -0.2547205847513693,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 1,
+                  "opportunities": 23,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.055730354593079824,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.055730354593079824,
+                  "mean": -0.0024230588953512966,
+                  "compounded": -0.055730354593079845,
+                  "exit_drawdown": -0.055730354593079845
+                },
+                "downtrend/low": {
+                  "trades": 0,
+                  "opportunities": 5,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 0,
+                  "opportunities": 24,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/high": {
+                  "trades": 0,
+                  "opportunities": 7,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/low": {
+                  "trades": 3,
+                  "opportunities": 12,
+                  "win_rate": 0.3333333333333333,
+                  "avg_win": 0.0012304071900871147,
+                  "avg_loss": -0.0630460533885378,
+                  "profit_factor": 0.00975800326869319,
+                  "expectancy": -0.04162056652899616,
+                  "mean": -0.01040514163224904,
+                  "compounded": -0.12130945318080966,
+                  "exit_drawdown": -0.12130945318080966
+                },
+                "range/normal": {
+                  "trades": 3,
+                  "opportunities": 20,
+                  "win_rate": 0.6666666666666666,
+                  "avg_win": 0.03221612696028041,
+                  "avg_loss": -0.13561167580595748,
+                  "profit_factor": 0.4751232040871976,
+                  "expectancy": -0.02372647396179889,
+                  "mean": -0.0035589710942698334,
+                  "compounded": -0.07902565958912144,
+                  "exit_drawdown": -0.13561167580595745
+                },
+                "uptrend/low": {
+                  "trades": 1,
+                  "opportunities": 5,
+                  "win_rate": 1.0,
+                  "avg_win": 0.04630127962275411,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.04630127962275411,
+                  "mean": 0.009260255924550823,
+                  "compounded": 0.04630127962275421,
+                  "exit_drawdown": 0.0
+                },
+                "uptrend/normal": {
+                  "trades": 2,
+                  "opportunities": 4,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.017878359255934752,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.017878359255934752,
+                  "mean": -0.008939179627967376,
+                  "compounded": -0.0354532301893008,
+                  "exit_drawdown": -0.0354532301893008
+                }
+              },
+              "matched": {
+                "median": -0.001206094490082325,
+                "low": -0.0034837014554454314,
+                "high": 0.000986605717327722,
+                "draws": 5000
+              }
+            },
+            "changed": 0,
+            "delta": {
+              "method": "UTC-day moving-block bootstrap",
+              "n": 100,
+              "days": 100,
+              "block_days": 3,
+              "confidence": 0.95,
+              "interval": [
+                0.0,
+                0.0
+              ],
+              "mean": 0.0
+            }
+          },
+          "30": {
+            "fixed": {
+              "trades": 10,
+              "opportunities": 100,
+              "win_rate": 0.3,
+              "avg_win": 0.03385122114594725,
+              "avg_loss": -0.053209037435067115,
+              "profit_factor": 0.2726541750188619,
+              "expectancy": -0.027090959860762803,
+              "mean": -0.0027090959860762804,
+              "compounded": -0.2519881772441902,
+              "exit_drawdown": -0.2749752216631991,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 1,
+                  "opportunities": 23,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.058651140239660074,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.058651140239660074,
+                  "mean": -0.0025500495756373945,
+                  "compounded": -0.058651140239660116,
+                  "exit_drawdown": -0.058651140239660116
+                },
+                "downtrend/low": {
+                  "trades": 0,
+                  "opportunities": 5,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 0,
+                  "opportunities": 24,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/high": {
+                  "trades": 0,
+                  "opportunities": 7,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/low": {
+                  "trades": 3,
+                  "opportunities": 12,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.044562548652387755,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.044562548652387755,
+                  "mean": -0.011140637163096939,
+                  "compounded": -0.12938160103846252,
+                  "exit_drawdown": -0.12938160103846252
+                },
+                "range/normal": {
+                  "trades": 3,
+                  "opportunities": 20,
+                  "win_rate": 0.6666666666666666,
+                  "avg_win": 0.02916322341452135,
+                  "avg_loss": -0.13841245946774122,
+                  "profit_factor": 0.4213959281796912,
+                  "expectancy": -0.02669533754623284,
+                  "mean": -0.004004300631934926,
+                  "compounded": -0.08743191211254941,
+                  "exit_drawdown": -0.13841245946774117
+                },
+                "uptrend/low": {
+                  "trades": 1,
+                  "opportunities": 5,
+                  "win_rate": 1.0,
+                  "avg_win": 0.043227216608799045,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.043227216608799045,
+                  "mean": 0.008645443321759809,
+                  "compounded": 0.043227216608799024,
+                  "exit_drawdown": 0.0
+                },
+                "uptrend/normal": {
+                  "trades": 2,
+                  "opportunities": 4,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.020856008190452628,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.020856008190452628,
+                  "mean": -0.010428004095226314,
+                  "compounded": -0.04129314223182767,
+                  "exit_drawdown": -0.04129314223182767
+                }
+              },
+              "matched": {
+                "median": -0.0015047333065719359,
+                "low": -0.003778918729172854,
+                "high": 0.000684672909540049,
+                "draws": 5000
+              }
+            },
+            "proposed": {
+              "trades": 10,
+              "opportunities": 100,
+              "win_rate": 0.3,
+              "avg_win": 0.03385122114594725,
+              "avg_loss": -0.053209037435067115,
+              "profit_factor": 0.2726541750188619,
+              "expectancy": -0.027090959860762803,
+              "mean": -0.0027090959860762804,
+              "compounded": -0.2519881772441902,
+              "exit_drawdown": -0.2749752216631991,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 1,
+                  "opportunities": 23,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.058651140239660074,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.058651140239660074,
+                  "mean": -0.0025500495756373945,
+                  "compounded": -0.058651140239660116,
+                  "exit_drawdown": -0.058651140239660116
+                },
+                "downtrend/low": {
+                  "trades": 0,
+                  "opportunities": 5,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 0,
+                  "opportunities": 24,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/high": {
+                  "trades": 0,
+                  "opportunities": 7,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/low": {
+                  "trades": 3,
+                  "opportunities": 12,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.044562548652387755,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.044562548652387755,
+                  "mean": -0.011140637163096939,
+                  "compounded": -0.12938160103846252,
+                  "exit_drawdown": -0.12938160103846252
+                },
+                "range/normal": {
+                  "trades": 3,
+                  "opportunities": 20,
+                  "win_rate": 0.6666666666666666,
+                  "avg_win": 0.02916322341452135,
+                  "avg_loss": -0.13841245946774122,
+                  "profit_factor": 0.4213959281796912,
+                  "expectancy": -0.02669533754623284,
+                  "mean": -0.004004300631934926,
+                  "compounded": -0.08743191211254941,
+                  "exit_drawdown": -0.13841245946774117
+                },
+                "uptrend/low": {
+                  "trades": 1,
+                  "opportunities": 5,
+                  "win_rate": 1.0,
+                  "avg_win": 0.043227216608799045,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.043227216608799045,
+                  "mean": 0.008645443321759809,
+                  "compounded": 0.043227216608799024,
+                  "exit_drawdown": 0.0
+                },
+                "uptrend/normal": {
+                  "trades": 2,
+                  "opportunities": 4,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.020856008190452628,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.020856008190452628,
+                  "mean": -0.010428004095226314,
+                  "compounded": -0.04129314223182767,
+                  "exit_drawdown": -0.04129314223182767
+                }
+              },
+              "matched": {
+                "median": -0.0015047333065719359,
+                "low": -0.003778918729172854,
+                "high": 0.000684672909540049,
+                "draws": 5000
+              }
+            },
+            "changed": 0,
+            "delta": {
+              "method": "UTC-day moving-block bootstrap",
+              "n": 100,
+              "days": 100,
+              "block_days": 3,
+              "confidence": 0.95,
+              "interval": [
+                0.0,
+                0.0
+              ],
+              "mean": 0.0
+            }
+          }
+        }
+      },
+      "extension": {
+        "start": "2026-03-23 12:00:00+00:00",
+        "end": "2026-12-14 04:00:00+00:00",
+        "buy_hold_net": -0.31312817480021365,
+        "costs": {
+          "0": {
+            "fixed": {
+              "trades": 42,
+              "opportunities": 145,
+              "win_rate": 0.47619047619047616,
+              "avg_win": 0.029126266022033487,
+              "avg_loss": -0.017770879391387565,
+              "profit_factor": 1.4899894976062082,
+              "expectancy": 0.004561094615003412,
+              "mean": 0.0013211446471044364,
+              "compounded": 0.1731742576977473,
+              "exit_drawdown": -0.1028710941930715,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 0,
+                  "opportunities": 26,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/low": {
+                  "trades": 0,
+                  "opportunities": 8,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 2,
+                  "opportunities": 23,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.010922845860441954,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.010922845860441954,
+                  "mean": -0.0009498126835166917,
+                  "compounded": -0.02181829686722292,
+                  "exit_drawdown": -0.02181829686722292
+                },
+                "range/high": {
+                  "trades": 1,
+                  "opportunities": 6,
+                  "win_rate": 1.0,
+                  "avg_win": 0.0008105442625045978,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.0008105442625045978,
+                  "mean": 0.00013509071041743295,
+                  "compounded": 0.0008105442625045978,
+                  "exit_drawdown": 0.0
+                },
+                "range/low": {
+                  "trades": 3,
+                  "opportunities": 12,
+                  "win_rate": 1.0,
+                  "avg_win": 0.028272142544622108,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.028272142544622108,
+                  "mean": 0.007068035636155527,
+                  "compounded": 0.08704890564536072,
+                  "exit_drawdown": 0.0
+                },
+                "range/normal": {
+                  "trades": 5,
+                  "opportunities": 23,
+                  "win_rate": 0.4,
+                  "avg_win": 0.03977516240765522,
+                  "avg_loss": -0.02359527424197916,
+                  "profit_factor": 1.1238171960408883,
+                  "expectancy": 0.001752900417874592,
+                  "mean": 0.00038106530823360697,
+                  "compounded": 0.0055417166149220876,
+                  "exit_drawdown": -0.03737654174891569
+                },
+                "uptrend/high": {
+                  "trades": 5,
+                  "opportunities": 7,
+                  "win_rate": 0.6,
+                  "avg_win": 0.021356657037154465,
+                  "avg_loss": -0.007067058584669661,
+                  "profit_factor": 4.533001272300776,
+                  "expectancy": 0.009987170788424815,
+                  "mean": 0.00713369342030344,
+                  "compounded": 0.05000656019568073,
+                  "exit_drawdown": -0.01410360127091026
+                },
+                "uptrend/low": {
+                  "trades": 12,
+                  "opportunities": 21,
+                  "win_rate": 0.4166666666666667,
+                  "avg_win": 0.048309692958266925,
+                  "avg_loss": -0.02013853622702864,
+                  "profit_factor": 1.7134772434605385,
+                  "expectancy": 0.00838155926684451,
+                  "mean": 0.004789462438196864,
+                  "compounded": 0.08135222762483396,
+                  "exit_drawdown": -0.06745756325091823
+                },
+                "uptrend/normal": {
+                  "trades": 14,
+                  "opportunities": 19,
+                  "win_rate": 0.42857142857142855,
+                  "avg_win": 0.018621597971031727,
+                  "avg_loss": -0.017902995175645656,
+                  "profit_factor": 0.7801040184199299,
+                  "expectancy": -0.0022495981127839204,
+                  "mean": -0.001657598609419731,
+                  "compounded": -0.03443225435900599,
+                  "exit_drawdown": -0.09204517242232169
+                }
+              },
+              "matched": {
+                "median": 0.0010108323118980973,
+                "low": -0.0012924670380822442,
+                "high": 0.00314360338154943,
+                "draws": 5000
+              }
+            },
+            "proposed": {
+              "trades": 41,
+              "opportunities": 145,
+              "win_rate": 0.4634146341463415,
+              "avg_win": 0.02891766860209196,
+              "avg_loss": -0.017770879391387565,
+              "profit_factor": 1.4053525211844977,
+              "expectancy": 0.0038652769958346534,
+              "mean": 0.0010929403919256607,
+              "compounded": 0.1355977626640883,
+              "exit_drawdown": -0.10287109419307139,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 0,
+                  "opportunities": 26,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/low": {
+                  "trades": 0,
+                  "opportunities": 8,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 2,
+                  "opportunities": 23,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.010922845860441954,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.010922845860441954,
+                  "mean": -0.0009498126835166917,
+                  "compounded": -0.02181829686722292,
+                  "exit_drawdown": -0.02181829686722292
+                },
+                "range/high": {
+                  "trades": 1,
+                  "opportunities": 6,
+                  "win_rate": 1.0,
+                  "avg_win": 0.0008105442625045978,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.0008105442625045978,
+                  "mean": 0.00013509071041743295,
+                  "compounded": 0.0008105442625045978,
+                  "exit_drawdown": 0.0
+                },
+                "range/low": {
+                  "trades": 3,
+                  "opportunities": 12,
+                  "win_rate": 1.0,
+                  "avg_win": 0.028272142544622108,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.028272142544622108,
+                  "mean": 0.007068035636155527,
+                  "compounded": 0.08704890564536072,
+                  "exit_drawdown": 0.0
+                },
+                "range/normal": {
+                  "trades": 5,
+                  "opportunities": 23,
+                  "win_rate": 0.4,
+                  "avg_win": 0.03977516240765522,
+                  "avg_loss": -0.02359527424197916,
+                  "profit_factor": 1.1238171960408883,
+                  "expectancy": 0.001752900417874592,
+                  "mean": 0.00038106530823360697,
+                  "compounded": 0.0055417166149220876,
+                  "exit_drawdown": -0.03737654174891569
+                },
+                "uptrend/high": {
+                  "trades": 5,
+                  "opportunities": 7,
+                  "win_rate": 0.6,
+                  "avg_win": 0.021356657037154465,
+                  "avg_loss": -0.007067058584669661,
+                  "profit_factor": 4.533001272300776,
+                  "expectancy": 0.009987170788424815,
+                  "mean": 0.00713369342030344,
+                  "compounded": 0.05000656019568073,
+                  "exit_drawdown": -0.01410360127091026
+                },
+                "uptrend/low": {
+                  "trades": 12,
+                  "opportunities": 21,
+                  "win_rate": 0.4166666666666667,
+                  "avg_win": 0.048309692958266925,
+                  "avg_loss": -0.02013853622702864,
+                  "profit_factor": 1.7134772434605385,
+                  "expectancy": 0.00838155926684451,
+                  "mean": 0.004789462438196864,
+                  "compounded": 0.08135222762483396,
+                  "exit_drawdown": -0.06745756325091823
+                },
+                "uptrend/normal": {
+                  "trades": 13,
+                  "opportunities": 19,
+                  "win_rate": 0.38461538461538464,
+                  "avg_win": 0.01572799416505357,
+                  "avg_loss": -0.017902995175645656,
+                  "profit_factor": 0.5490699325289837,
+                  "expectancy": -0.004967999275376722,
+                  "mean": -0.003399157398941968,
+                  "compounded": -0.0653591617307564,
+                  "exit_drawdown": -0.0920451724223218
+                }
+              },
+              "matched": {
+                "median": 0.0009986168418602889,
+                "low": -0.0013428053393825272,
+                "high": 0.0031507295561806377,
+                "draws": 5000
+              }
+            },
+            "changed": 1,
+            "delta": {
+              "method": "UTC-day moving-block bootstrap",
+              "n": 145,
+              "days": 145,
+              "block_days": 3,
+              "confidence": 0.95,
+              "interval": [
+                -0.0006846127655363276,
+                0.0
+              ],
+              "mean": -0.00022820425517877587
+            }
+          },
+          "15": {
+            "fixed": {
+              "trades": 42,
+              "opportunities": 145,
+              "win_rate": 0.42857142857142855,
+              "avg_win": 0.02911273932534106,
+              "avg_loss": -0.01911461179111421,
+              "profit_factor": 1.1422965181095648,
+              "expectancy": 0.001554252973080907,
+              "mean": 0.0004501974128924006,
+              "compounded": 0.034294685657220825,
+              "exit_drawdown": -0.14270210650421866,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 0,
+                  "opportunities": 26,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/low": {
+                  "trades": 0,
+                  "opportunities": 8,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 2,
+                  "opportunities": 23,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.013906461591651292,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.013906461591651292,
+                  "mean": -0.001209257529708808,
+                  "compounded": -0.02771117168301418,
+                  "exit_drawdown": -0.02771117168301418
+                },
+                "range/high": {
+                  "trades": 1,
+                  "opportunities": 6,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.0021906715538891597,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.0021906715538891597,
+                  "mean": -0.0003651119256481933,
+                  "compounded": -0.0021906715538891897,
+                  "exit_drawdown": -0.0021906715538891897
+                },
+                "range/low": {
+                  "trades": 3,
+                  "opportunities": 12,
+                  "win_rate": 1.0,
+                  "avg_win": 0.025229734330805168,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.025229734330805168,
+                  "mean": 0.006307433582701292,
+                  "compounded": 0.07742793593996677,
+                  "exit_drawdown": 0.0
+                },
+                "range/normal": {
+                  "trades": 5,
+                  "opportunities": 23,
+                  "win_rate": 0.4,
+                  "avg_win": 0.036715499664043735,
+                  "avg_loss": -0.02655988133061619,
+                  "profit_factor": 0.9215779043340059,
+                  "expectancy": -0.0012497289327522184,
+                  "mean": -0.00027168020277222143,
+                  "compounded": -0.00944765823372129,
+                  "exit_drawdown": -0.04319899251137371
+                },
+                "uptrend/high": {
+                  "trades": 5,
+                  "opportunities": 7,
+                  "win_rate": 0.4,
+                  "avg_win": 0.02758048499851873,
+                  "avg_loss": -0.006766673278608856,
+                  "profit_factor": 2.717286507261752,
+                  "expectancy": 0.006972190032242179,
+                  "mean": 0.004980135737315842,
+                  "compounded": 0.03442488413125688,
+                  "exit_drawdown": -0.020214508762793293
+                },
+                "uptrend/low": {
+                  "trades": 12,
+                  "opportunities": 21,
+                  "win_rate": 0.4166666666666667,
+                  "avg_win": 0.045237228418829524,
+                  "avg_loss": -0.023108328422688097,
+                  "profit_factor": 1.398296987233614,
+                  "expectancy": 0.005368986927944244,
+                  "mean": 0.0030679925302538537,
+                  "compounded": 0.043150753842635226,
+                  "exit_drawdown": -0.08518471121820359
+                },
+                "uptrend/normal": {
+                  "trades": 14,
+                  "opportunities": 19,
+                  "win_rate": 0.42857142857142855,
+                  "avg_win": 0.015593665574075178,
+                  "avg_loss": -0.02087614068288219,
+                  "profit_factor": 0.5602208453282813,
+                  "expectancy": -0.005246223715614744,
+                  "mean": -0.0038656385272950746,
+                  "compounded": -0.07425848287163861,
+                  "exit_drawdown": -0.11639984455602315
+                }
+              },
+              "matched": {
+                "median": 0.00014035054618887063,
+                "low": -0.0021594938547665004,
+                "high": 0.002269922459235726,
+                "draws": 5000
+              }
+            },
+            "proposed": {
+              "trades": 41,
+              "opportunities": 145,
+              "win_rate": 0.4146341463414634,
+              "avg_win": 0.029058195604748115,
+              "avg_loss": -0.01911461179111421,
+              "profit_factor": 1.0768143647537531,
+              "expectancy": 0.0008594790803409017,
+              "mean": 0.00024302511926880668,
+              "compounded": 0.004130619348543307,
+              "exit_drawdown": -0.14270210650421866,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 0,
+                  "opportunities": 26,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/low": {
+                  "trades": 0,
+                  "opportunities": 8,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 2,
+                  "opportunities": 23,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.013906461591651292,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.013906461591651292,
+                  "mean": -0.001209257529708808,
+                  "compounded": -0.02771117168301418,
+                  "exit_drawdown": -0.02771117168301418
+                },
+                "range/high": {
+                  "trades": 1,
+                  "opportunities": 6,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.0021906715538891597,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.0021906715538891597,
+                  "mean": -0.0003651119256481933,
+                  "compounded": -0.0021906715538891897,
+                  "exit_drawdown": -0.0021906715538891897
+                },
+                "range/low": {
+                  "trades": 3,
+                  "opportunities": 12,
+                  "win_rate": 1.0,
+                  "avg_win": 0.025229734330805168,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.025229734330805168,
+                  "mean": 0.006307433582701292,
+                  "compounded": 0.07742793593996677,
+                  "exit_drawdown": 0.0
+                },
+                "range/normal": {
+                  "trades": 5,
+                  "opportunities": 23,
+                  "win_rate": 0.4,
+                  "avg_win": 0.036715499664043735,
+                  "avg_loss": -0.02655988133061619,
+                  "profit_factor": 0.9215779043340059,
+                  "expectancy": -0.0012497289327522184,
+                  "mean": -0.00027168020277222143,
+                  "compounded": -0.00944765823372129,
+                  "exit_drawdown": -0.04319899251137371
+                },
+                "uptrend/high": {
+                  "trades": 5,
+                  "opportunities": 7,
+                  "win_rate": 0.4,
+                  "avg_win": 0.02758048499851873,
+                  "avg_loss": -0.006766673278608856,
+                  "profit_factor": 2.717286507261752,
+                  "expectancy": 0.006972190032242179,
+                  "mean": 0.004980135737315842,
+                  "compounded": 0.03442488413125688,
+                  "exit_drawdown": -0.020214508762793293
+                },
+                "uptrend/low": {
+                  "trades": 12,
+                  "opportunities": 21,
+                  "win_rate": 0.4166666666666667,
+                  "avg_win": 0.045237228418829524,
+                  "avg_loss": -0.023108328422688097,
+                  "profit_factor": 1.398296987233614,
+                  "expectancy": 0.005368986927944244,
+                  "mean": 0.0030679925302538537,
+                  "compounded": 0.043150753842635226,
+                  "exit_drawdown": -0.08518471121820359
+                },
+                "uptrend/normal": {
+                  "trades": 13,
+                  "opportunities": 19,
+                  "win_rate": 0.38461538461538464,
+                  "avg_win": 0.01270440217380599,
+                  "avg_loss": -0.02087614068288219,
+                  "profit_factor": 0.38035053888765524,
+                  "expectancy": -0.007960547276463658,
+                  "mean": -0.005446690241790923,
+                  "compounded": -0.10125671547844295,
+                  "exit_drawdown": -0.11639984455602326
+                }
+              },
+              "matched": {
+                "median": 0.00014884305452853274,
+                "low": -0.0021890669934424185,
+                "high": 0.002297727599777401,
+                "draws": 5000
+              }
+            },
+            "changed": 1,
+            "delta": {
+              "method": "UTC-day moving-block bootstrap",
+              "n": 145,
+              "days": 145,
+              "block_days": 3,
+              "confidence": 0.95,
+              "interval": [
+                -0.0006215168808707817,
+                0.0
+              ],
+              "mean": -0.0002071722936235939
+            }
+          },
+          "30": {
+            "fixed": {
+              "trades": 42,
+              "opportunities": 145,
+              "win_rate": 0.38095238095238093,
+              "avg_win": 0.02950531871928741,
+              "avg_loss": -0.020503608599997912,
+              "profit_factor": 0.8855572482919433,
+              "expectancy": -0.001452588668841599,
+              "mean": -0.00042074982131963545,
+              "compounded": -0.0884901466345488,
+              "exit_drawdown": -0.20802052494400436,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 0,
+                  "opportunities": 26,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/low": {
+                  "trades": 0,
+                  "opportunities": 8,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 2,
+                  "opportunities": 23,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.016890077322860627,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.016890077322860627,
+                  "mean": -0.001468702375900924,
+                  "compounded": -0.03358624298675417,
+                  "exit_drawdown": -0.03358624298675417
+                },
+                "range/high": {
+                  "trades": 1,
+                  "opportunities": 6,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.005191887370282917,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.005191887370282917,
+                  "mean": -0.0008653145617138195,
+                  "compounded": -0.005191887370282866,
+                  "exit_drawdown": -0.005191887370282866
+                },
+                "range/low": {
+                  "trades": 3,
+                  "opportunities": 12,
+                  "win_rate": 1.0,
+                  "avg_win": 0.022187326116988242,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.022187326116988242,
+                  "mean": 0.005546831529247061,
+                  "compounded": 0.06786390074775217,
+                  "exit_drawdown": 0.0
+                },
+                "range/normal": {
+                  "trades": 5,
+                  "opportunities": 23,
+                  "win_rate": 0.4,
+                  "avg_win": 0.03365583692043225,
+                  "avg_loss": -0.02952448841925322,
+                  "profit_factor": 0.7599530361037503,
+                  "expectancy": -0.0042523582833790315,
+                  "mean": -0.0009244257137780502,
+                  "compounded": -0.02425775701234978,
+                  "exit_drawdown": -0.04900378123404692
+                },
+                "uptrend/high": {
+                  "trades": 5,
+                  "opportunities": 7,
+                  "win_rate": 0.4,
+                  "avg_win": 0.024534545361565522,
+                  "avg_loss": -0.009761014780944448,
+                  "profit_factor": 1.675682697080643,
+                  "expectancy": 0.00395720927605954,
+                  "mean": 0.002826578054328243,
+                  "compounded": 0.01902873618495793,
+                  "exit_drawdown": -0.02904937523493134
+                },
+                "uptrend/low": {
+                  "trades": 12,
+                  "opportunities": 21,
+                  "win_rate": 0.4166666666666667,
+                  "avg_win": 0.04216476387939212,
+                  "avg_loss": -0.026078120618347553,
+                  "profit_factor": 1.154902568557431,
+                  "expectancy": 0.0023564145890439766,
+                  "mean": 0.0013465226223108445,
+                  "compounded": 0.006189961451043224,
+                  "exit_drawdown": -0.1043751963575894
+                },
+                "uptrend/normal": {
+                  "trades": 14,
+                  "opportunities": 19,
+                  "win_rate": 0.2857142857142857,
+                  "avg_win": 0.019579634299169434,
+                  "avg_loss": -0.01937184276549157,
+                  "profit_factor": 0.40429058889633396,
+                  "expectancy": -0.00824284931844557,
+                  "mean": -0.0060736784451704195,
+                  "compounded": -0.1125548467515689,
+                  "exit_drawdown": -0.14183951654795446
+                }
+              },
+              "matched": {
+                "median": -0.0007301312195203557,
+                "low": -0.003026520671450756,
+                "high": 0.0013962415369220228,
+                "draws": 5000
+              }
+            },
+            "proposed": {
+              "trades": 41,
+              "opportunities": 145,
+              "win_rate": 0.36585365853658536,
+              "avg_win": 0.029672983423911926,
+              "avg_loss": -0.020503608599997912,
+              "profit_factor": 0.834927608714325,
+              "expectancy": -0.0021463188351528504,
+              "mean": -0.0006068901533880474,
+              "compounded": -0.11244555023569736,
+              "exit_drawdown": -0.20802052494400403,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 0,
+                  "opportunities": 26,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/low": {
+                  "trades": 0,
+                  "opportunities": 8,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 2,
+                  "opportunities": 23,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.016890077322860627,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.016890077322860627,
+                  "mean": -0.001468702375900924,
+                  "compounded": -0.03358624298675417,
+                  "exit_drawdown": -0.03358624298675417
+                },
+                "range/high": {
+                  "trades": 1,
+                  "opportunities": 6,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.005191887370282917,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.005191887370282917,
+                  "mean": -0.0008653145617138195,
+                  "compounded": -0.005191887370282866,
+                  "exit_drawdown": -0.005191887370282866
+                },
+                "range/low": {
+                  "trades": 3,
+                  "opportunities": 12,
+                  "win_rate": 1.0,
+                  "avg_win": 0.022187326116988242,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.022187326116988242,
+                  "mean": 0.005546831529247061,
+                  "compounded": 0.06786390074775217,
+                  "exit_drawdown": 0.0
+                },
+                "range/normal": {
+                  "trades": 5,
+                  "opportunities": 23,
+                  "win_rate": 0.4,
+                  "avg_win": 0.03365583692043225,
+                  "avg_loss": -0.02952448841925322,
+                  "profit_factor": 0.7599530361037503,
+                  "expectancy": -0.0042523582833790315,
+                  "mean": -0.0009244257137780502,
+                  "compounded": -0.02425775701234978,
+                  "exit_drawdown": -0.04900378123404692
+                },
+                "uptrend/high": {
+                  "trades": 5,
+                  "opportunities": 7,
+                  "win_rate": 0.4,
+                  "avg_win": 0.024534545361565522,
+                  "avg_loss": -0.009761014780944448,
+                  "profit_factor": 1.675682697080643,
+                  "expectancy": 0.00395720927605954,
+                  "mean": 0.002826578054328243,
+                  "compounded": 0.01902873618495793,
+                  "exit_drawdown": -0.02904937523493134
+                },
+                "uptrend/low": {
+                  "trades": 12,
+                  "opportunities": 21,
+                  "win_rate": 0.4166666666666667,
+                  "avg_win": 0.04216476387939212,
+                  "avg_loss": -0.026078120618347553,
+                  "profit_factor": 1.154902568557431,
+                  "expectancy": 0.0023564145890439766,
+                  "mean": 0.0013465226223108445,
+                  "compounded": 0.006189961451043224,
+                  "exit_drawdown": -0.1043751963575894
+                },
+                "uptrend/normal": {
+                  "trades": 13,
+                  "opportunities": 19,
+                  "win_rate": 0.23076923076923078,
+                  "avg_win": 0.017109396348919333,
+                  "avg_loss": -0.01937184276549157,
+                  "profit_factor": 0.2649628621712361,
+                  "expectancy": -0.010953095277550591,
+                  "mean": -0.007494223084639879,
+                  "compounded": -0.1358778056219061,
+                  "exit_drawdown": -0.14183951654795435
+                }
+              },
+              "matched": {
+                "median": -0.000700930732803223,
+                "low": -0.0030353286475023103,
+                "high": 0.0014447256433741647,
+                "draws": 5000
+              }
+            },
+            "changed": 1,
+            "delta": {
+              "method": "UTC-day moving-block bootstrap",
+              "n": 145,
+              "days": 145,
+              "block_days": 3,
+              "confidence": 0.95,
+              "interval": [
+                -0.0005584209962052358,
+                0.0
+              ],
+              "mean": -0.00018614033206841197
+            }
+          }
+        }
+      }
+    }
+  },
+  "SPY": {
+    "sha256": "14c3bf8d981c5bb076e378b3de9fbb4065680e59101d730d0d4a37ac11a42db9",
+    "interval": "1d",
+    "bars": 2000,
+    "source": "Nasdaq",
+    "start": "2018-05-03 00:00:00+00:00",
+    "end": "2026-04-17 00:00:00+00:00",
+    "windows": {
+      "later": {
+        "start": "2021-11-29 00:00:00+00:00",
+        "end": "2026-04-17 00:00:00+00:00",
+        "buy_hold_net": 0.520363081000711,
+        "costs": {
+          "0": {
+            "fixed": {
+              "trades": 68,
+              "opportunities": 100,
+              "win_rate": 0.6470588235294118,
+              "avg_win": 0.01791744718016235,
+              "avg_loss": -0.017449962776694538,
+              "profit_factor": 1.8824483228985627,
+              "expectancy": 0.005434831901271684,
+              "mean": 0.0036956856928647454,
+              "compounded": 0.42505456261146124,
+              "exit_drawdown": -0.1544847869188265,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 0,
+                  "opportunities": 10,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 0,
+                  "opportunities": 4,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/high": {
+                  "trades": 2,
+                  "opportunities": 9,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.0037202946932467507,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.0037202946932467507,
+                  "mean": -0.0008267321540548335,
+                  "compounded": -0.007431511898133736,
+                  "exit_drawdown": -0.007431511898133736
+                },
+                "range/low": {
+                  "trades": 0,
+                  "opportunities": 1,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/normal": {
+                  "trades": 8,
+                  "opportunities": 17,
+                  "win_rate": 0.5,
+                  "avg_win": 0.025384605514174263,
+                  "avg_loss": -0.022924991772065306,
+                  "profit_factor": 1.1072896237679815,
+                  "expectancy": 0.0012298068710544785,
+                  "mean": 0.0005787326452021075,
+                  "compounded": 0.0072980367068054,
+                  "exit_drawdown": -0.08871610755061832
+                },
+                "uptrend/high": {
+                  "trades": 4,
+                  "opportunities": 4,
+                  "win_rate": 0.75,
+                  "avg_win": 0.01667488640093029,
+                  "avg_loss": -0.019254091120061156,
+                  "profit_factor": 2.5981314252049708,
+                  "expectancy": 0.0076926420206824275,
+                  "mean": 0.0076926420206824275,
+                  "compounded": 0.030619449999633286,
+                  "exit_drawdown": -0.019254091120061045
+                },
+                "uptrend/low": {
+                  "trades": 27,
+                  "opportunities": 27,
+                  "win_rate": 0.6666666666666666,
+                  "avg_win": 0.015283977331531085,
+                  "avg_loss": -0.018521677717835763,
+                  "profit_factor": 1.6503880009544838,
+                  "expectancy": 0.004015425648408803,
+                  "mean": 0.004015425648408803,
+                  "compounded": 0.10843677042915689,
+                  "exit_drawdown": -0.06994789427554982
+                },
+                "uptrend/normal": {
+                  "trades": 27,
+                  "opportunities": 28,
+                  "win_rate": 0.7037037037037037,
+                  "avg_win": 0.01903647382632084,
+                  "avg_loss": -0.016713669948166393,
+                  "profit_factor": 2.705068693932898,
+                  "expectancy": 0.008443838633880178,
+                  "mean": 0.008142272968384458,
+                  "compounded": 0.24768158076433267,
+                  "exit_drawdown": -0.08205466947590523
+                }
+              },
+              "matched": {
+                "median": 0.0032781161219985564,
+                "low": 0.0014061897223245268,
+                "high": 0.005244660815674316,
+                "draws": 5000
+              }
+            }
+          },
+          "5": {
+            "fixed": {
+              "trades": 68,
+              "opportunities": 100,
+              "win_rate": 0.6323529411764706,
+              "avg_win": 0.01732361869194704,
+              "avg_loss": -0.017741272750075664,
+              "profit_factor": 1.6795088249811072,
+              "expectancy": 0.004432114485321049,
+              "mean": 0.003013837850018313,
+              "compounded": 0.33155268842390173,
+              "exit_drawdown": -0.16045741579695927,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 0,
+                  "opportunities": 10,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 0,
+                  "opportunities": 4,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/high": {
+                  "trades": 2,
+                  "opportunities": 9,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.004718434545900128,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.004718434545900128,
+                  "mean": -0.0010485410102000284,
+                  "compounded": -0.00941936380956776,
+                  "exit_drawdown": -0.00941936380956776
+                },
+                "range/low": {
+                  "trades": 0,
+                  "opportunities": 1,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/normal": {
+                  "trades": 8,
+                  "opportunities": 17,
+                  "win_rate": 0.5,
+                  "avg_win": 0.024371913211417177,
+                  "avg_loss": -0.02391352927617927,
+                  "profit_factor": 1.0191683933368427,
+                  "expectancy": 0.00022919196761895383,
+                  "mean": 0.00010785504358538922,
+                  "compounded": -0.0007298461404739998,
+                  "exit_drawdown": -0.0923985370078163
+                },
+                "uptrend/high": {
+                  "trades": 4,
+                  "opportunities": 4,
+                  "win_rate": 0.75,
+                  "avg_win": 0.015666548957729825,
+                  "avg_loss": -0.020244464074501124,
+                  "profit_factor": 2.3216048940701666,
+                  "expectancy": 0.006688795699672087,
+                  "mean": 0.006688795699672087,
+                  "compounded": 0.026518334492053652,
+                  "exit_drawdown": -0.02024446407450109
+                },
+                "uptrend/low": {
+                  "trades": 27,
+                  "opportunities": 27,
+                  "win_rate": 0.6296296296296297,
+                  "avg_win": 0.01517153810800699,
+                  "avg_loss": -0.017655386357533467,
+                  "profit_factor": 1.460835478834295,
+                  "expectancy": 0.0030134179355845976,
+                  "mean": 0.0030134179355845976,
+                  "compounded": 0.0789474684006446,
+                  "exit_drawdown": -0.07369663815177552
+                },
+                "uptrend/normal": {
+                  "trades": 27,
+                  "opportunities": 28,
+                  "win_rate": 0.7037037037037037,
+                  "avg_win": 0.01802695558940768,
+                  "avg_loss": -0.01770531311319231,
+                  "profit_factor": 2.4181452906891727,
+                  "expectancy": 0.007439616714563239,
+                  "mean": 0.007173916117614552,
+                  "compounded": 0.21455893845497886,
+                  "exit_drawdown": -0.08667518479359326
+                }
+              },
+              "matched": {
+                "median": 0.0025964770639375573,
+                "low": 0.0007254866274633647,
+                "high": 0.00456203848526648,
+                "draws": 5000
+              }
+            }
+          },
+          "10": {
+            "fixed": {
+              "trades": 68,
+              "opportunities": 100,
+              "win_rate": 0.6176470588235294,
+              "avg_win": 0.016718648095890704,
+              "avg_loss": -0.018037854588854672,
+              "profit_factor": 1.4972427453106536,
+              "expectancy": 0.0034293970693704125,
+              "mean": 0.0023319900071718806,
+              "compounded": 0.2441013796548095,
+              "exit_drawdown": -0.16790249134949442,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 0,
+                  "opportunities": 10,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 0,
+                  "opportunities": 4,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/high": {
+                  "trades": 2,
+                  "opportunities": 9,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.005716574398553504,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.005716574398553504,
+                  "mean": -0.001270349866345223,
+                  "compounded": -0.01140522315705228,
+                  "exit_drawdown": -0.01140522315705228
+                },
+                "range/low": {
+                  "trades": 0,
+                  "opportunities": 1,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/normal": {
+                  "trades": 8,
+                  "opportunities": 17,
+                  "win_rate": 0.5,
+                  "avg_win": 0.023359220908660088,
+                  "avg_loss": -0.024902066780293244,
+                  "profit_factor": 0.9380434610008307,
+                  "expectancy": -0.000771422935816576,
+                  "mean": -0.0003630225580313302,
+                  "compounded": -0.008701691918061805,
+                  "exit_drawdown": -0.09606979492335244
+                },
+                "uptrend/high": {
+                  "trades": 4,
+                  "opportunities": 4,
+                  "win_rate": 0.75,
+                  "avg_win": 0.014658211514529356,
+                  "avg_loss": -0.021234837028941096,
+                  "profit_factor": 2.070872240915,
+                  "expectancy": 0.005684949378661743,
+                  "mean": 0.005684949378661743,
+                  "compounded": 0.02242947051439237,
+                  "exit_drawdown": -0.021234837028941134
+                },
+                "uptrend/low": {
+                  "trades": 27,
+                  "opportunities": 27,
+                  "win_rate": 0.5925925925925926,
+                  "avg_win": 0.015090024509486577,
+                  "avg_loss": -0.01701202873975042,
+                  "profit_factor": 1.2902121725180682,
+                  "expectancy": 0.002011410222760394,
+                  "mean": 0.002011410222760394,
+                  "compounded": 0.05021439860442589,
+                  "exit_drawdown": -0.07743403828671225
+                },
+                "uptrend/normal": {
+                  "trades": 27,
+                  "opportunities": 28,
+                  "win_rate": 0.7037037037037037,
+                  "avg_win": 0.01701743735249452,
+                  "avg_loss": -0.018696956278218227,
+                  "profit_factor": 2.161657390152814,
+                  "expectancy": 0.0064353947952463,
+                  "mean": 0.006205559266844646,
+                  "compounded": 0.18228387908881927,
+                  "exit_drawdown": -0.09127707580810729
+                }
+              },
+              "matched": {
+                "median": 0.0019148380058765578,
+                "low": 4.478353260220227e-05,
+                "high": 0.003879416154858642,
+                "draws": 5000
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "QQQ": {
+    "sha256": "bef98dae6f3c2c80fa0c6c4d9073c08edddd261c2e602a98b62fd7cd4acdc898",
+    "interval": "1d",
+    "bars": 2000,
+    "source": "Nasdaq",
+    "start": "2018-05-03 00:00:00+00:00",
+    "end": "2026-04-17 00:00:00+00:00",
+    "windows": {
+      "later": {
+        "start": "2021-11-29 00:00:00+00:00",
+        "end": "2026-04-17 00:00:00+00:00",
+        "buy_hold_net": 0.629415393164768,
+        "costs": {
+          "0": {
+            "fixed": {
+              "trades": 66,
+              "opportunities": 100,
+              "win_rate": 0.6666666666666666,
+              "avg_win": 0.02260647737815771,
+              "avg_loss": -0.023909922110949135,
+              "profit_factor": 1.8909703907237292,
+              "expectancy": 0.007101010881788761,
+              "mean": 0.004686667181980583,
+              "compounded": 0.5580034308806845,
+              "exit_drawdown": -0.129801717225005,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 0,
+                  "opportunities": 9,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 0,
+                  "opportunities": 5,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/high": {
+                  "trades": 3,
+                  "opportunities": 11,
+                  "win_rate": 0.3333333333333333,
+                  "avg_win": 0.04658312054831337,
+                  "avg_loss": -0.00839168824114811,
+                  "profit_factor": 2.7755511888475555,
+                  "expectancy": 0.009933248022005717,
+                  "mean": 0.0027090676423651957,
+                  "compounded": 0.029088144321037124,
+                  "exit_drawdown": -0.016716279752448604
+                },
+                "range/low": {
+                  "trades": 0,
+                  "opportunities": 2,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/normal": {
+                  "trades": 5,
+                  "opportunities": 15,
+                  "win_rate": 0.4,
+                  "avg_win": 0.01169604257866308,
+                  "avg_loss": -0.028141197723342337,
+                  "profit_factor": 0.2770799521671043,
+                  "expectancy": -0.01220630160254017,
+                  "mean": -0.004068767200846724,
+                  "compounded": -0.06065483769867441,
+                  "exit_drawdown": -0.08224399356747925
+                },
+                "uptrend/high": {
+                  "trades": 4,
+                  "opportunities": 4,
+                  "win_rate": 0.5,
+                  "avg_win": 0.019974966873333222,
+                  "avg_loss": -0.020309006981027333,
+                  "profit_factor": 0.9835521201008907,
+                  "expectancy": -0.00016702005384705565,
+                  "mean": -0.00016702005384705565,
+                  "compounded": -0.0018930701630658353,
+                  "exit_drawdown": -0.03425884828459158
+                },
+                "uptrend/low": {
+                  "trades": 27,
+                  "opportunities": 27,
+                  "win_rate": 0.6296296296296297,
+                  "avg_win": 0.02481352465526731,
+                  "avg_loss": -0.03222722879509397,
+                  "profit_factor": 1.3089239593686701,
+                  "expectancy": 0.0036873196736520184,
+                  "mean": 0.0036873196736520184,
+                  "compounded": 0.08926566235123046,
+                  "exit_drawdown": -0.13237072196949362
+                },
+                "uptrend/normal": {
+                  "trades": 27,
+                  "opportunities": 27,
+                  "win_rate": 0.8148148148148148,
+                  "avg_win": 0.021042270274867683,
+                  "avg_loss": -0.012384202975112668,
+                  "profit_factor": 7.47613628389965,
+                  "expectancy": 0.014852182635982434,
+                  "mean": 0.014852182635982434,
+                  "compounded": 0.4824489524497162,
+                  "exit_drawdown": -0.03129594099618782
+                }
+              },
+              "matched": {
+                "median": 0.0054865368722419915,
+                "low": 0.003190919272259933,
+                "high": 0.007948064762597235,
+                "draws": 5000
+              }
+            }
+          },
+          "5": {
+            "fixed": {
+              "trades": 66,
+              "opportunities": 100,
+              "win_rate": 0.6666666666666666,
+              "avg_win": 0.021595174139468633,
+              "avg_loss": -0.024897967149893663,
+              "profit_factor": 1.73469376109775,
+              "expectancy": 0.0060974603763478685,
+              "mean": 0.004024323848389593,
+              "compounded": 0.45875231817670836,
+              "exit_drawdown": -0.1342056166413257,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 0,
+                  "opportunities": 9,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 0,
+                  "opportunities": 5,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/high": {
+                  "trades": 3,
+                  "opportunities": 11,
+                  "win_rate": 0.3333333333333333,
+                  "avg_win": 0.04555982898803922,
+                  "avg_loss": -0.009387492397027537,
+                  "profit_factor": 2.426624015294293,
+                  "expectancy": 0.008928281397994715,
+                  "mean": 0.0024349858358167402,
+                  "compounded": 0.02601812741685361,
+                  "exit_drawdown": -0.018690180159369074
+                },
+                "range/low": {
+                  "trades": 0,
+                  "opportunities": 2,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/normal": {
+                  "trades": 5,
+                  "opportunities": 15,
+                  "win_rate": 0.4,
+                  "avg_win": 0.010690194557373748,
+                  "avg_loss": -0.029127127124480665,
+                  "profit_factor": 0.24467900116357832,
+                  "expectancy": -0.013200198451738901,
+                  "mean": -0.004400066150579634,
+                  "compounded": -0.06537218622869045,
+                  "exit_drawdown": -0.0850344690141267
+                },
+                "uptrend/high": {
+                  "trades": 4,
+                  "opportunities": 4,
+                  "win_rate": 0.5,
+                  "avg_win": 0.018964979389896556,
+                  "avg_loss": -0.02129885247753682,
+                  "profit_factor": 0.8904225901324158,
+                  "expectancy": -0.0011669365438201325,
+                  "mean": -0.0011669365438201325,
+                  "compounded": -0.005881067128440831,
+                  "exit_drawdown": -0.035241718860449245
+                },
+                "uptrend/low": {
+                  "trades": 27,
+                  "opportunities": 27,
+                  "win_rate": 0.6296296296296297,
+                  "avg_win": 0.023801117892939677,
+                  "avg_loss": -0.03321111518069643,
+                  "profit_factor": 1.2183240519883372,
+                  "expectancy": 0.002685476013815192,
+                  "mean": 0.002685476013815192,
+                  "compounded": 0.06027259497281556,
+                  "exit_drawdown": -0.1358987944636818
+                },
+                "uptrend/normal": {
+                  "trades": 27,
+                  "opportunities": 27,
+                  "win_rate": 0.8148148148148148,
+                  "avg_win": 0.02003174913973025,
+                  "avg_loss": -0.013378010873625112,
+                  "profit_factor": 6.588400700778426,
+                  "expectancy": 0.01384475654466444,
+                  "mean": 0.01384475654466444,
+                  "compounded": 0.44321802056790194,
+                  "exit_drawdown": -0.032280293025689466
+                }
+              },
+              "matched": {
+                "median": 0.0048237936038058715,
+                "low": 0.002529323812623802,
+                "high": 0.007284090730215937,
+                "draws": 5000
+              }
+            }
+          },
+          "10": {
+            "fixed": {
+              "trades": 66,
+              "opportunities": 100,
+              "win_rate": 0.6515151515151515,
+              "avg_win": 0.02106420126889605,
+              "avg_loss": -0.024763591438376947,
+              "profit_factor": 1.5902740974569611,
+              "expectancy": 0.005093909870906973,
+              "mean": 0.0033619805147986014,
+              "compounded": 0.36573413624199014,
+              "exit_drawdown": -0.1385916686964146,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 0,
+                  "opportunities": 9,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 0,
+                  "opportunities": 5,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/high": {
+                  "trades": 3,
+                  "opportunities": 11,
+                  "win_rate": 0.3333333333333333,
+                  "avg_win": 0.04453653742776506,
+                  "avg_loss": -0.010383296552906962,
+                  "profit_factor": 2.1446241663634455,
+                  "expectancy": 0.007923314773983713,
+                  "mean": 0.0021609040292682852,
+                  "compounded": 0.022954221841192002,
+                  "exit_drawdown": -0.020662097316117678
+                },
+                "range/low": {
+                  "trades": 0,
+                  "opportunities": 2,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/normal": {
+                  "trades": 5,
+                  "opportunities": 15,
+                  "win_rate": 0.4,
+                  "avg_win": 0.009684346536084416,
+                  "avg_loss": -0.030113056525618995,
+                  "profit_factor": 0.21439972453688225,
+                  "expectancy": -0.014194095300937631,
+                  "mean": -0.0047313651003125425,
+                  "compounded": -0.07007056400547929,
+                  "exit_drawdown": -0.08781928243984383
+                },
+                "uptrend/high": {
+                  "trades": 4,
+                  "opportunities": 4,
+                  "win_rate": 0.5,
+                  "avg_win": 0.017954991906459886,
+                  "avg_loss": -0.022288697974046305,
+                  "profit_factor": 0.8055648619478478,
+                  "expectancy": -0.0021668530337932094,
+                  "mean": -0.0021668530337932094,
+                  "compounded": -0.009857102036984644,
+                  "exit_drawdown": -0.03622458943630702
+                },
+                "uptrend/low": {
+                  "trades": 27,
+                  "opportunities": 27,
+                  "win_rate": 0.5925925925925926,
+                  "avg_win": 0.02421740150928965,
+                  "avg_loss": -0.031092759144656226,
+                  "profit_factor": 1.1329104349458645,
+                  "expectancy": 0.0016836323539783666,
+                  "mean": 0.0016836323539783666,
+                  "compounded": 0.0320233842186779,
+                  "exit_drawdown": -0.13941609650601194
+                },
+                "uptrend/normal": {
+                  "trades": 27,
+                  "opportunities": 27,
+                  "win_rate": 0.8148148148148148,
+                  "avg_win": 0.01902122800459282,
+                  "avg_loss": -0.014371818772137557,
+                  "profit_factor": 5.823438532530318,
+                  "expectancy": 0.012837330453346452,
+                  "mean": 0.012837330453346452,
+                  "compounded": 0.4049878087819956,
+                  "exit_drawdown": -0.033264645055191555
+                }
+              },
+              "matched": {
+                "median": 0.0041610503353697505,
+                "low": 0.001867728352987673,
+                "high": 0.00662011669783464,
+                "draws": 5000
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "MSFT": {
+    "sha256": "8c6ecb3e26e4f1a9306f5e51695ba5756da5d3089b27a556b02d7d811bf6c282",
+    "interval": "1d",
+    "bars": 2000,
+    "source": "Nasdaq",
+    "start": "2018-05-03 00:00:00+00:00",
+    "end": "2026-04-17 00:00:00+00:00",
+    "windows": {
+      "later": {
+        "start": "2021-11-29 00:00:00+00:00",
+        "end": "2026-04-17 00:00:00+00:00",
+        "buy_hold_net": 0.2672123962500747,
+        "costs": {
+          "0": {
+            "fixed": {
+              "trades": 56,
+              "opportunities": 100,
+              "win_rate": 0.5714285714285714,
+              "avg_win": 0.030319227282441054,
+              "avg_loss": -0.03509680896559422,
+              "profit_factor": 1.151832248231392,
+              "expectancy": 0.002283783176140221,
+              "mean": 0.0012789185786385238,
+              "compounded": 0.08431819921751638,
+              "exit_drawdown": -0.2512692661424847,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 0,
+                  "opportunities": 10,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 0,
+                  "opportunities": 10,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/high": {
+                  "trades": 1,
+                  "opportunities": 8,
+                  "win_rate": 1.0,
+                  "avg_win": 0.011259816391991917,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.011259816391991917,
+                  "mean": 0.0014074770489989896,
+                  "compounded": 0.011259816391991917,
+                  "exit_drawdown": 0.0
+                },
+                "range/low": {
+                  "trades": 1,
+                  "opportunities": 6,
+                  "win_rate": 1.0,
+                  "avg_win": 0.05340862865210205,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.05340862865210205,
+                  "mean": 0.008901438108683676,
+                  "compounded": 0.05340862865210205,
+                  "exit_drawdown": 0.0
+                },
+                "range/normal": {
+                  "trades": 9,
+                  "opportunities": 20,
+                  "win_rate": 0.3333333333333333,
+                  "avg_win": 0.034107078989991914,
+                  "avg_loss": -0.02744501489251694,
+                  "profit_factor": 0.6213711146371327,
+                  "expectancy": -0.006927650265013987,
+                  "mean": -0.0031174426192562945,
+                  "compounded": -0.06683408461410234,
+                  "exit_drawdown": -0.13527944202218722
+                },
+                "uptrend/high": {
+                  "trades": 1,
+                  "opportunities": 2,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.07952453464851472,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.07952453464851472,
+                  "mean": -0.03976226732425736,
+                  "compounded": -0.07952453464851472,
+                  "exit_drawdown": -0.07952453464851472
+                },
+                "uptrend/low": {
+                  "trades": 27,
+                  "opportunities": 27,
+                  "win_rate": 0.6666666666666666,
+                  "avg_win": 0.03210081082592517,
+                  "avg_loss": -0.03411887757960862,
+                  "profit_factor": 1.881703801716528,
+                  "expectancy": 0.010027581357413908,
+                  "mean": 0.010027581357413908,
+                  "compounded": 0.28198565949819754,
+                  "exit_drawdown": -0.09129966464080208
+                },
+                "uptrend/normal": {
+                  "trades": 17,
+                  "opportunities": 17,
+                  "win_rate": 0.5294117647058824,
+                  "avg_win": 0.0250456662397101,
+                  "avg_loss": -0.03638236161927093,
+                  "profit_factor": 0.7744514997275346,
+                  "expectancy": -0.0038616409880456773,
+                  "mean": -0.0038616409880456773,
+                  "compounded": -0.0756363187206186,
+                  "exit_drawdown": -0.15807499297111438
+                }
+              },
+              "matched": {
+                "median": 0.0018622497656837307,
+                "low": -0.00014941248148723417,
+                "high": 0.003848840969145035,
+                "draws": 5000
+              }
+            }
+          },
+          "5": {
+            "fixed": {
+              "trades": 56,
+              "opportunities": 100,
+              "win_rate": 0.5535714285714286,
+              "avg_win": 0.030251044742637165,
+              "avg_loss": -0.03463817900347326,
+              "profit_factor": 1.0829465220186294,
+              "expectancy": 0.0012826412845521507,
+              "mean": 0.0007182791193492044,
+              "compounded": 0.025254060169719095,
+              "exit_drawdown": -0.2558616242901133,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 0,
+                  "opportunities": 10,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 0,
+                  "opportunities": 10,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/high": {
+                  "trades": 1,
+                  "opportunities": 8,
+                  "win_rate": 1.0,
+                  "avg_win": 0.01025418648379592,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.01025418648379592,
+                  "mean": 0.00128177331047449,
+                  "compounded": 0.010254186483795946,
+                  "exit_drawdown": 0.0
+                },
+                "range/low": {
+                  "trades": 1,
+                  "opportunities": 6,
+                  "win_rate": 1.0,
+                  "avg_win": 0.052381924337776,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.052381924337776,
+                  "mean": 0.008730320722962667,
+                  "compounded": 0.05238192433777611,
+                  "exit_drawdown": 0.0
+                },
+                "range/normal": {
+                  "trades": 9,
+                  "opportunities": 20,
+                  "win_rate": 0.3333333333333333,
+                  "avg_win": 0.03309002545049692,
+                  "avg_loss": -0.02843129238507068,
+                  "profit_factor": 0.5819296745699916,
+                  "expectancy": -0.00792418643988148,
+                  "mean": -0.003565883897946666,
+                  "compounded": -0.07523423933752127,
+                  "exit_drawdown": -0.13879741799915568
+                },
+                "uptrend/high": {
+                  "trades": 1,
+                  "opportunities": 2,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.08048477238119046,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.08048477238119046,
+                  "mean": -0.04024238619059523,
+                  "compounded": -0.08048477238119045,
+                  "exit_drawdown": -0.08048477238119045
+                },
+                "uptrend/low": {
+                  "trades": 27,
+                  "opportunities": 27,
+                  "win_rate": 0.6296296296296297,
+                  "avg_win": 0.032916347599375124,
+                  "avg_loss": -0.03159685848875266,
+                  "profit_factor": 1.770992231359224,
+                  "expectancy": 0.009022567566735204,
+                  "mean": 0.009022567566735204,
+                  "compounded": 0.24795969017166963,
+                  "exit_drawdown": -0.0967840419818845
+                },
+                "uptrend/normal": {
+                  "trades": 17,
+                  "opportunities": 17,
+                  "win_rate": 0.5294117647058824,
+                  "avg_win": 0.024033143406590247,
+                  "avg_loss": -0.0373641704384613,
+                  "profit_factor": 0.723615324925904,
+                  "expectancy": -0.004859710167551656,
+                  "mean": -0.004859710167551656,
+                  "compounded": -0.09126713711558898,
+                  "exit_drawdown": -0.16402580980555814
+                }
+              },
+              "matched": {
+                "median": 0.0013013186408008892,
+                "low": -0.0007093377752464903,
+                "high": 0.0032869165486604634,
+                "draws": 5000
+              }
+            }
+          },
+          "10": {
+            "fixed": {
+              "trades": 56,
+              "opportunities": 100,
+              "win_rate": 0.5535714285714286,
+              "avg_win": 0.02923541140359632,
+              "avg_loss": -0.035621351500219896,
+              "profit_factor": 1.0177017045587293,
+              "expectancy": 0.0002814993929640803,
+              "mean": 0.00015763966005988533,
+              "compounded": -0.030647166670098258,
+              "exit_drawdown": -0.26043048640944744,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 0,
+                  "opportunities": 10,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 0,
+                  "opportunities": 10,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/high": {
+                  "trades": 1,
+                  "opportunities": 8,
+                  "win_rate": 1.0,
+                  "avg_win": 0.009248556575599925,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.009248556575599925,
+                  "mean": 0.0011560695719499906,
+                  "compounded": 0.009248556575599975,
+                  "exit_drawdown": 0.0
+                },
+                "range/low": {
+                  "trades": 1,
+                  "opportunities": 6,
+                  "win_rate": 1.0,
+                  "avg_win": 0.05135522002344995,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.05135522002344995,
+                  "mean": 0.008559203337241658,
+                  "compounded": 0.05135522002344994,
+                  "exit_drawdown": 0.0
+                },
+                "range/normal": {
+                  "trades": 9,
+                  "opportunities": 20,
+                  "win_rate": 0.3333333333333333,
+                  "avg_win": 0.03207297191100192,
+                  "avg_loss": -0.029417569877624422,
+                  "profit_factor": 0.5451329264181888,
+                  "expectancy": -0.008920722614748975,
+                  "mean": -0.0040143251766370375,
+                  "compounded": -0.08356711517907045,
+                  "exit_drawdown": -0.1423046492917207
+                },
+                "uptrend/high": {
+                  "trades": 1,
+                  "opportunities": 2,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.0814450101138662,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.0814450101138662,
+                  "mean": -0.0407225050569331,
+                  "compounded": -0.08144501011386618,
+                  "exit_drawdown": -0.08144501011386618
+                },
+                "uptrend/low": {
+                  "trades": 27,
+                  "opportunities": 27,
+                  "win_rate": 0.6296296296296297,
+                  "avg_win": 0.03189938094224687,
+                  "avg_loss": -0.032581552406467144,
+                  "profit_factor": 1.664406499889665,
+                  "expectancy": 0.008017553776056492,
+                  "mean": 0.008017553776056492,
+                  "compounded": 0.21480422171357771,
+                  "exit_drawdown": -0.1022408100280976
+                },
+                "uptrend/normal": {
+                  "trades": 17,
+                  "opportunities": 17,
+                  "win_rate": 0.5294117647058824,
+                  "avg_win": 0.023020620573470388,
+                  "avg_loss": -0.03834597925765166,
+                  "profit_factor": 0.6753823646317858,
+                  "expectancy": -0.005857779347057631,
+                  "mean": -0.005857779347057631,
+                  "compounded": -0.10664894691094318,
+                  "exit_drawdown": -0.1699405400343008
+                }
+              },
+              "matched": {
+                "median": 0.0007403875159180471,
+                "low": -0.0012692630690057467,
+                "high": 0.002724992128175889,
+                "draws": 5000
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "AAPL": {
+    "sha256": "126ada40bb53fff5f212b95c0d41420a6b609d7300fe3a8594e16cbafa933a53",
+    "interval": "1d",
+    "bars": 2000,
+    "source": "Nasdaq",
+    "start": "2018-05-03 00:00:00+00:00",
+    "end": "2026-04-17 00:00:00+00:00",
+    "windows": {
+      "later": {
+        "start": "2021-11-29 00:00:00+00:00",
+        "end": "2026-04-17 00:00:00+00:00",
+        "buy_hold_net": 0.6737581414318878,
+        "costs": {
+          "0": {
+            "fixed": {
+              "trades": 59,
+              "opportunities": 100,
+              "win_rate": 0.5084745762711864,
+              "avg_win": 0.03634815501804895,
+              "avg_loss": -0.04086053674575868,
+              "profit_factor": 0.9202409627608912,
+              "expectancy": -0.001601879916703951,
+              "mean": -0.0009451091508553311,
+              "compounded": -0.14866994584921378,
+              "exit_drawdown": -0.29973567230537856,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 0,
+                  "opportunities": 7,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/low": {
+                  "trades": 0,
+                  "opportunities": 1,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 0,
+                  "opportunities": 8,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/high": {
+                  "trades": 3,
+                  "opportunities": 9,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.04274878764885559,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.04274878764885559,
+                  "mean": -0.014249595882951863,
+                  "compounded": -0.1230034292419353,
+                  "exit_drawdown": -0.1230034292419353
+                },
+                "range/low": {
+                  "trades": 2,
+                  "opportunities": 7,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.024916704357363817,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.024916704357363817,
+                  "mean": -0.007119058387818233,
+                  "compounded": -0.04964441482189719,
+                  "exit_drawdown": -0.04964441482189719
+                },
+                "range/normal": {
+                  "trades": 7,
+                  "opportunities": 20,
+                  "win_rate": 0.7142857142857143,
+                  "avg_win": 0.029398855162086467,
+                  "avg_loss": -0.018741768490461552,
+                  "profit_factor": 3.9215689780087644,
+                  "expectancy": 0.015644391261358463,
+                  "mean": 0.005475536941475461,
+                  "compounded": 0.11265998933558863,
+                  "exit_drawdown": -0.03725805961646855
+                },
+                "uptrend/high": {
+                  "trades": 4,
+                  "opportunities": 4,
+                  "win_rate": 1.0,
+                  "avg_win": 0.0442772217073607,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.0442772217073607,
+                  "mean": 0.0442772217073607,
+                  "compounded": 0.18515900163442556,
+                  "exit_drawdown": 0.0
+                },
+                "uptrend/low": {
+                  "trades": 14,
+                  "opportunities": 15,
+                  "win_rate": 0.6428571428571429,
+                  "avg_win": 0.02329086688179611,
+                  "avg_loss": -0.0516558843583643,
+                  "profit_factor": 0.8115931206672795,
+                  "expectancy": -0.0034758299896897526,
+                  "mean": -0.0032441079903771024,
+                  "compounded": -0.05901206202091436,
+                  "exit_drawdown": -0.17392282048924357
+                },
+                "uptrend/normal": {
+                  "trades": 29,
+                  "opportunities": 29,
+                  "win_rate": 0.41379310344827586,
+                  "avg_win": 0.046393640497119026,
+                  "avg_loss": -0.04183016677605662,
+                  "profit_factor": 0.7828907852779224,
+                  "expectancy": -0.005323763766466697,
+                  "mean": -0.005323763766466697,
+                  "compounded": -0.17682761718395623,
+                  "exit_drawdown": -0.34414423280182793
+                }
+              },
+              "matched": {
+                "median": 0.0003615071871743586,
+                "low": -0.002417493986157214,
+                "high": 0.003208409431839643,
+                "draws": 5000
+              }
+            }
+          },
+          "5": {
+            "fixed": {
+              "trades": 59,
+              "opportunities": 100,
+              "win_rate": 0.5084745762711864,
+              "avg_win": 0.035329980940539935,
+              "avg_loss": -0.0418401064773858,
+              "profit_factor": 0.8735220634569881,
+              "expectancy": -0.0026010789767455986,
+              "mean": -0.0015346365962799037,
+              "compounded": -0.1975604073442705,
+              "exit_drawdown": -0.33137025408258747,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 0,
+                  "opportunities": 7,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/low": {
+                  "trades": 0,
+                  "opportunities": 1,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 0,
+                  "opportunities": 8,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/high": {
+                  "trades": 3,
+                  "opportunities": 9,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.04372741325503116,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.04372741325503116,
+                  "mean": -0.014575804418343722,
+                  "compounded": -0.1256905857357583,
+                  "exit_drawdown": -0.1256905857357583
+                },
+                "range/low": {
+                  "trades": 2,
+                  "opportunities": 7,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.025904246005185136,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.025904246005185136,
+                  "mean": -0.00740121314433861,
+                  "compounded": -0.05156887857217385,
+                  "exit_drawdown": -0.05156887857217385
+                },
+                "range/normal": {
+                  "trades": 7,
+                  "opportunities": 20,
+                  "win_rate": 0.7142857142857143,
+                  "avg_win": 0.028384155734505423,
+                  "avg_loss": -0.019732397606216322,
+                  "profit_factor": 3.5961361995821943,
+                  "expectancy": 0.014636569065727785,
+                  "mean": 0.005122799173004724,
+                  "compounded": 0.10495222922865488,
+                  "exit_drawdown": -0.03920107847376075
+                },
+                "uptrend/high": {
+                  "trades": 4,
+                  "opportunities": 4,
+                  "win_rate": 1.0,
+                  "avg_win": 0.043255083096507024,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.043255083096507024,
+                  "mean": 0.043255083096507024,
+                  "compounded": 0.18052181803267708,
+                  "exit_drawdown": 0.0
+                },
+                "uptrend/low": {
+                  "trades": 14,
+                  "opportunities": 15,
+                  "win_rate": 0.6428571428571429,
+                  "avg_win": 0.022279221448355212,
+                  "avg_loss": -0.05263005641618512,
+                  "profit_factor": 0.761971415913337,
+                  "expectancy": -0.004474092074694907,
+                  "mean": -0.0041758192697152465,
+                  "compounded": -0.07213470748122375,
+                  "exit_drawdown": -0.18141048773149626
+                },
+                "uptrend/normal": {
+                  "trades": 29,
+                  "opportunities": 29,
+                  "win_rate": 0.41379310344827586,
+                  "avg_win": 0.045370443676870466,
+                  "avg_loss": -0.042809251692668596,
+                  "profit_factor": 0.7481138835720218,
+                  "expectancy": -0.006321101884583465,
+                  "mean": -0.006321101884583465,
+                  "compounded": -0.2004622983838168,
+                  "exit_drawdown": -0.3592092013098256
+                }
+              },
+              "matched": {
+                "median": -0.00022867356641922853,
+                "low": -0.003006285239164135,
+                "high": 0.0026168052271237237,
+                "draws": 5000
+              }
+            }
+          },
+          "10": {
+            "fixed": {
+              "trades": 59,
+              "opportunities": 100,
+              "win_rate": 0.4915254237288136,
+              "avg_win": 0.03552862546559443,
+              "avg_loss": -0.04142488475575621,
+              "profit_factor": 0.8290750391358008,
+              "expectancy": -0.0036002780367872483,
+              "mean": -0.0021241640417044762,
+              "compounded": -0.24368808228846617,
+              "exit_drawdown": -0.361605441397731,
+              "regimes": {
+                "downtrend/high": {
+                  "trades": 0,
+                  "opportunities": 7,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/low": {
+                  "trades": 0,
+                  "opportunities": 1,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "downtrend/normal": {
+                  "trades": 0,
+                  "opportunities": 8,
+                  "win_rate": null,
+                  "avg_win": null,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": null,
+                  "mean": 0.0,
+                  "compounded": 0.0,
+                  "exit_drawdown": 0.0
+                },
+                "range/high": {
+                  "trades": 3,
+                  "opportunities": 9,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.04470603886120673,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.04470603886120673,
+                  "mean": -0.014902012953735576,
+                  "compounded": -0.1283722476594915,
+                  "exit_drawdown": -0.1283722476594915
+                },
+                "range/low": {
+                  "trades": 2,
+                  "opportunities": 7,
+                  "win_rate": 0.0,
+                  "avg_win": null,
+                  "avg_loss": -0.026891787653006455,
+                  "profit_factor": 0.0,
+                  "expectancy": -0.026891787653006455,
+                  "mean": -0.007683367900858987,
+                  "compounded": -0.05349139206136222,
+                  "exit_drawdown": -0.05349139206136222
+                },
+                "range/normal": {
+                  "trades": 7,
+                  "opportunities": 20,
+                  "win_rate": 0.7142857142857143,
+                  "avg_win": 0.02736945630692438,
+                  "avg_loss": -0.020723026721971093,
+                  "profit_factor": 3.3018169442770837,
+                  "expectancy": 0.013628746870097103,
+                  "mean": 0.004770061404533986,
+                  "compounded": 0.09729027987564476,
+                  "exit_drawdown": -0.04114213470185135
+                },
+                "uptrend/high": {
+                  "trades": 4,
+                  "opportunities": 4,
+                  "win_rate": 1.0,
+                  "avg_win": 0.04223294448565334,
+                  "avg_loss": null,
+                  "profit_factor": null,
+                  "expectancy": 0.04223294448565334,
+                  "mean": 0.04223294448565334,
+                  "compounded": 0.175898253906293,
+                  "exit_drawdown": 0.0
+                },
+                "uptrend/low": {
+                  "trades": 14,
+                  "opportunities": 15,
+                  "win_rate": 0.6428571428571429,
+                  "avg_win": 0.021267576014914313,
+                  "avg_loss": -0.05360422847400594,
+                  "profit_factor": 0.7141533031374475,
+                  "expectancy": -0.0054723541597000635,
+                  "mean": -0.005107530549053393,
+                  "compounded": -0.08508725765021596,
+                  "exit_drawdown": -0.18883776958795706
+                },
+                "uptrend/normal": {
+                  "trades": 29,
+                  "opportunities": 29,
+                  "win_rate": 0.3793103448275862,
+                  "avg_win": 0.04846753589916133,
+                  "avg_loss": -0.04140986972050451,
+                  "profit_factor": 0.7152654648775186,
+                  "expectancy": -0.007318440002700231,
+                  "mean": -0.007318440002700231,
+                  "compounded": -0.22344115166270062,
+                  "exit_drawdown": -0.3739428504740322
+                }
+              },
+              "matched": {
+                "median": -0.0008188543200128159,
+                "low": -0.0035950764921710565,
+                "high": 0.002025201022407804,
+                "draws": 5000
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

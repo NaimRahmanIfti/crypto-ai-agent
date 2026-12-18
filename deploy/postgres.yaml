@@ -1,0 +1,8 @@
+services:
+  web:
+    environment:
+      QUANT_PAPER_DSN_FILE: /run/secrets/paper_dsn
+    secrets: [paper_dsn]
+secrets:
+  paper_dsn:
+    file: ${QUANT_PAPER_DSN_PATH:?Set the private DSN file path}

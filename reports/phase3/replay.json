@@ -1,0 +1,323 @@
+{
+  "mode": "offline synthetic",
+  "replay": {
+    "trace": [
+      {
+        "connected": true,
+        "source_stale": false,
+        "received": "2026-06-16T14:30:00.100+00:00",
+        "scenario": "initial_trade",
+        "symbol": "BTC",
+        "input": {
+          "type": "ticker",
+          "product_id": "BTC-USD",
+          "trade_id": 840001,
+          "time": "2026-06-16T14:30:00.060+00:00",
+          "price": "68420.10",
+          "best_bid": "68420.09",
+          "best_ask": "68420.11",
+          "volume_24h": "18764.52"
+        },
+        "options": {},
+        "visible_price": 68420.1,
+        "visible_event": "2026-06-16T14:30:00.060+00:00"
+      },
+      {
+        "connected": true,
+        "source_stale": false,
+        "received": "2026-06-16T14:30:00.150+00:00",
+        "scenario": "initial_midpoint",
+        "symbol": "AAPL",
+        "input": {
+          "T": "q",
+          "S": "AAPL",
+          "bp": 212.49,
+          "ap": 212.51,
+          "bs": 4,
+          "as": 2,
+          "bx": "V",
+          "ax": "V",
+          "t": "2026-06-16T14:30:00.125+00:00"
+        },
+        "options": {},
+        "visible_price": 212.5,
+        "visible_event": "2026-06-16T14:30:00.125+00:00"
+      },
+      {
+        "connected": true,
+        "source_stale": false,
+        "received": "2026-06-16T14:30:00.500+00:00",
+        "scenario": "trade_gap",
+        "symbol": "BTC",
+        "input": {
+          "type": "ticker",
+          "product_id": "BTC-USD",
+          "trade_id": 840003,
+          "time": "2026-06-16T14:30:00.460+00:00",
+          "price": "68421.20",
+          "best_bid": "68421.19",
+          "best_ask": "68421.21",
+          "volume_24h": "18764.52"
+        },
+        "options": {},
+        "visible_price": null,
+        "visible_event": null
+      },
+      {
+        "connected": true,
+        "source_stale": false,
+        "received": "2026-06-16T14:30:00.600+00:00",
+        "scenario": "gap_persists",
+        "symbol": "BTC",
+        "input": {
+          "type": "ticker",
+          "product_id": "BTC-USD",
+          "trade_id": 840004,
+          "time": "2026-06-16T14:30:00.560+00:00",
+          "price": "68421.50",
+          "best_bid": "68421.49",
+          "best_ask": "68421.51",
+          "volume_24h": "18764.52"
+        },
+        "options": {},
+        "visible_price": null,
+        "visible_event": null
+      },
+      {
+        "connected": true,
+        "source_stale": false,
+        "received": "2026-06-16T14:30:00.700+00:00",
+        "scenario": "wrong_venue",
+        "symbol": "BTC",
+        "input": {
+          "source": "binance",
+          "event_ts": 1781620200.65,
+          "price": 68421.5
+        },
+        "options": {},
+        "visible_price": null,
+        "visible_event": null
+      },
+      {
+        "connected": true,
+        "source_stale": false,
+        "received": "2026-06-16T14:30:00.800+00:00",
+        "scenario": "old_snapshot",
+        "symbol": "BTC",
+        "input": {
+          "source": "coinbase",
+          "event_ts": 1781620200.42,
+          "price": 68421.5
+        },
+        "options": {},
+        "visible_price": null,
+        "visible_event": null
+      },
+      {
+        "connected": true,
+        "source_stale": false,
+        "received": "2026-06-16T14:30:00.900+00:00",
+        "scenario": "quote_recovered",
+        "symbol": "BTC",
+        "input": {
+          "source": "coinbase",
+          "event_ts": 1781620200.85,
+          "price": 68421.5
+        },
+        "options": {},
+        "visible_price": 68421.5,
+        "visible_event": "2026-06-16T14:30:00.560+00:00"
+      },
+      {
+        "connected": true,
+        "source_stale": false,
+        "received": "2026-06-16T14:30:00.950+00:00",
+        "scenario": "late_trade",
+        "symbol": "BTC",
+        "input": {
+          "type": "ticker",
+          "product_id": "BTC-USD",
+          "trade_id": 840002,
+          "time": "2026-06-16T14:30:00.300+00:00",
+          "price": "68420.75",
+          "best_bid": "68420.74",
+          "best_ask": "68420.76",
+          "volume_24h": "18764.52"
+        },
+        "options": {},
+        "visible_price": 68421.5,
+        "visible_event": "2026-06-16T14:30:00.560+00:00"
+      },
+      {
+        "connected": true,
+        "source_stale": false,
+        "received": "2026-06-16T14:30:01.200+00:00",
+        "scenario": "new_midpoint",
+        "symbol": "AAPL",
+        "input": {
+          "T": "q",
+          "S": "AAPL",
+          "bp": 212.74,
+          "ap": 212.76,
+          "bs": 4,
+          "as": 2,
+          "bx": "V",
+          "ax": "V",
+          "t": "2026-06-16T14:30:01.175+00:00"
+        },
+        "options": {},
+        "visible_price": 212.75,
+        "visible_event": "2026-06-16T14:30:01.175+00:00"
+      },
+      {
+        "connected": true,
+        "source_stale": false,
+        "received": "2026-06-16T14:30:01.300+00:00",
+        "scenario": "late_quote",
+        "symbol": "AAPL",
+        "input": {
+          "T": "q",
+          "S": "AAPL",
+          "bp": 212.29,
+          "ap": 212.31,
+          "bs": 4,
+          "as": 2,
+          "bx": "V",
+          "ax": "V",
+          "t": "2026-06-16T14:30:00.800+00:00"
+        },
+        "options": {},
+        "visible_price": 212.75,
+        "visible_event": "2026-06-16T14:30:01.175+00:00"
+      },
+      {
+        "connected": false,
+        "source_stale": false,
+        "received": "2026-06-16T14:30:01.500+00:00",
+        "scenario": "disconnect",
+        "symbol": "AAPL",
+        "input": {
+          "connected": false
+        },
+        "options": {},
+        "visible_price": null,
+        "visible_event": null
+      },
+      {
+        "connected": true,
+        "source_stale": false,
+        "received": "2026-06-16T14:30:02.300+00:00",
+        "scenario": "reconnected_quote",
+        "symbol": "AAPL",
+        "input": {
+          "T": "q",
+          "S": "AAPL",
+          "bp": 212.79,
+          "ap": 212.81,
+          "bs": 4,
+          "as": 2,
+          "bx": "V",
+          "ax": "V",
+          "t": "2026-06-16T14:30:02.275+00:00"
+        },
+        "options": {},
+        "visible_price": 212.8,
+        "visible_event": "2026-06-16T14:30:02.275+00:00"
+      },
+      {
+        "connected": true,
+        "source_stale": false,
+        "received": "2026-06-16T14:30:17.000+00:00",
+        "scenario": "expired_quote",
+        "symbol": "BTC",
+        "input": {
+          "type": "heartbeat",
+          "product_id": "BTC-USD",
+          "time": "2026-06-16T14:30:16.980+00:00",
+          "last_trade_id": 840004
+        },
+        "options": {},
+        "visible_price": null,
+        "visible_event": null
+      },
+      {
+        "connected": true,
+        "source_stale": true,
+        "received": "2026-06-16T14:30:33.500+00:00",
+        "scenario": "silent_source",
+        "symbol": "AAPL",
+        "input": {},
+        "options": {
+          "max_age": 60
+        },
+        "visible_price": null,
+        "visible_event": null
+      },
+      {
+        "connected": true,
+        "source_stale": false,
+        "received": "2026-06-16T14:30:34.000+00:00",
+        "scenario": "stock_resumed",
+        "symbol": "AAPL",
+        "input": {
+          "T": "q",
+          "S": "AAPL",
+          "bp": 212.89,
+          "ap": 212.91,
+          "bs": 4,
+          "as": 2,
+          "bx": "V",
+          "ax": "V",
+          "t": "2026-06-16T14:30:33.975+00:00"
+        },
+        "options": {},
+        "visible_price": 212.9,
+        "visible_event": "2026-06-16T14:30:33.975+00:00"
+      },
+      {
+        "connected": true,
+        "source_stale": false,
+        "received": "2026-06-16T14:30:34.100+00:00",
+        "scenario": "crypto_resumed",
+        "symbol": "BTC",
+        "input": {
+          "type": "ticker",
+          "product_id": "BTC-USD",
+          "trade_id": 840005,
+          "time": "2026-06-16T14:30:34.060+00:00",
+          "price": "68422.25",
+          "best_bid": "68422.24",
+          "best_ask": "68422.26",
+          "volume_24h": "18764.52"
+        },
+        "options": {},
+        "visible_price": 68422.25,
+        "visible_event": "2026-06-16T14:30:34.060+00:00"
+      }
+    ],
+    "journal_counts": {
+      "gap": 1,
+      "quote": 6,
+      "rest_reconciliation": 1
+    }
+  },
+  "benchmark": {
+    "clients": 50,
+    "reads_per_client": 1000,
+    "reads": 50000,
+    "incorrect_reads": 0,
+    "elapsed_seconds": 0.083162,
+    "reads_per_second": 601238,
+    "latency_us": {
+      "p50": 1.0,
+      "p95": 1.084,
+      "p99": 1.166
+    }
+  },
+  "limitations": [
+    "Synthetic adapter messages and simulated connection flags only. No socket lifecycle, network or live REST calls.",
+    "Reconciliation restores quote eligibility only. The journal samples quotes and cannot reconstruct missing trades or bars.",
+    "50 barrier-synchronized Python threads share one frozen two-symbol cache. No concurrent writes, HTTP, browsers or multi-process load.",
+    "Latency measures quote calls. Throughput includes scheduling and validation after the barrier. Timing varies with host load and the GIL."
+  ]
+}

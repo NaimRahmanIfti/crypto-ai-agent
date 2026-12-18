@@ -28,7 +28,7 @@ def main():
     for s in result["strategies"]:
         p = s["spec"]
         print(f"\n{p['name']} [{s['strategy_id'][:12]}] {s['role']} / {p['asset']} / {p['horizon']} / {p['timeframe']}")
-        print(f"Decisions {s['decisions']}; resolved trades {s['resolved_trades']}; NO TRADE {s['no_trade']}; pending {s['pending']} ({s['overdue']} overdue); excluded {s['excluded']}")
+        print(f"Decisions {s['decisions']}; resolved trades {s['resolved_trades']}; NO TRADE {s['no_trade']}; pending {s['pending']} ({s['overdue']} overdue); excluded {s['excluded']}, missed windows {s['missed_windows']}")
         print(f"Trade days {s['trade_days']}; regimes {s['regimes']}; {s['evidence_status']}")
         print("Net return uncertainty: " + json.dumps(s["uncertainty"]))
     for c in result["comparisons"]:

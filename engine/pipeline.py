@@ -2,6 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
+from dataclasses import asdict
+from pathlib import Path
+import sklearn
+from . import model as model_backend
 import os
 import threading
 import time
@@ -11,6 +17,7 @@ import numpy as np
 import pandas as pd
 
 from . import data as D
+from .sessions import next_bar_close
 from .analyst import report as analyst_report
 from .backtest import BacktestConfig, backtest_positions, run_backtest, trend_position
 from .features import add_market_context, build_features, make_target
@@ -20,6 +27,7 @@ from .mtf import matrix as mtf_matrix
 from .macro import crypto_regime_peek, macro_peek
 from .news import headlines
 from .signals import regime, trade_plan
+from .market_evidence import LiquidityVolumeAgent, NewsEvidenceAgent
 
 COST_BPS = {"crypto": 15.0, "stock": 5.0}  # per side, consistent with the paper trader
 TARGET_VOL = {"crypto": 0.40, "stock": 0.15}
@@ -41,7 +49,8 @@ _analysis_work = WorkCache(capacity=128, workers=max(1, int(os.environ.get('QUAN
 def analyze(symbol: str, asset_class: str, interval: str = "1d", horizon: int = 1,
             bars: int = 5000, ttl: float = 300) -> dict:
     # Bars and demo mode must not collide with a different analysis request.
-    key = (symbol.upper(), asset_class, interval, horizon, bars, D.DEMO)
+    # The embedded timeframe table includes 1m signals, even on daily views.
+    key = (symbol.upper(), asset_class, interval, horizon, bars, D.DEMO, int(time.time() // 60))
     return _analysis_work.run(key, ttl, lambda: _analyze(*key[:4], bars=bars))
 
 
@@ -59,7 +68,7 @@ def _safe_call(fn, *a):
         return None
 
 
-def _journal(symbol, asset, interval, horizon, df, p_now, plan, analysis, mtf) -> dict | None:
+def _journal(symbol, asset, interval, horizon, df, p_now, plan, analysis, mtf, calibration=None) -> dict | None:
     """Resolve this market's due predictions, log today's, return its track record."""
     try:
         bar_ts = int(df.index[-1].timestamp())
@@ -67,14 +76,20 @@ def _journal(symbol, asset, interval, horizon, df, p_now, plan, analysis, mtf) -
         closes = df["close"]
         J.resolve_with(symbol, asset, interval, closes)
         price = float(closes.iloc[-1])
-        J.log(symbol, asset, interval, "ml", bar_ts, horizon * bs, price, p_up=p_now, label=f"P(up) {p_now:.0%}")
+        evidence = None
+        if (asset == "crypto" and symbol in ("BTC", "ETH") and interval == "4h"
+                and horizon == 1 and calibration and calibration.get("audit")):
+            evidence = dict(calibration_version=1, raw=calibration["raw"],
+                            prior=calibration["audit"]["prior"])
+        J.log(symbol, asset, interval, "ml", bar_ts, horizon * bs, price,
+              p_up=p_now, label=f"P(up) {p_now:.0%}", factors=evidence)
         J.log(symbol, asset, interval, "trend", bar_ts, 5 * bs, price, score=float(plan["exposure"]), label=plan["action"])
         sc = analysis["scores"]
         J.log(symbol, asset, interval, "desk_next", bar_ts, bs, price, score=sc["next"], label=analysis["horizons"][0]["verdict"])
         J.log(symbol, asset, interval, "desk_swing", bar_ts, 10 * bs, price, score=sc["swing"],
               label=analysis["horizons"][1]["verdict"], factors=analysis["factor_scores"])
         for row in (mtf or {}).get("rows", []):
-            if row.get("ok"):
+            if row.get("ok") and row.get("freshness", {}).get("fresh"):
                 res_iv, n = MTF_HORIZON[row["tf"]]
                 J.log(symbol, asset, interval, f"mtf_{row['tf']}", int(pd.Timestamp(row["as_of"]).timestamp()),
                       n * BAR_S[res_iv], row["price"], score=row["score"], label=row["label"], res_interval=res_iv)
@@ -85,7 +100,8 @@ def _journal(symbol, asset, interval, horizon, df, p_now, plan, analysis, mtf) -
             if daily is not None:
                 J.resolve_with(symbol, asset, "1d", daily["close"])
         since = J.policy_since()
-        return {"market": J.track_record(asset, symbol), "asset_class": J.track_record(asset),
+        return {"swing_review": J.swing_review(symbol, asset, interval),
+                "market": J.track_record(asset, symbol), "asset_class": J.track_record(asset),
                 # The number that says whether the current rules work: calls made since they took effect.
                 "current_rules": J.track_record(asset, since=since) if since else None, "rules_since": since}
     except Exception as e:
@@ -96,11 +112,23 @@ def _journal(symbol, asset, interval, horizon, df, p_now, plan, analysis, mtf) -
 _MODEL_SRC = [os.path.join(os.path.dirname(__file__), f) for f in ("model.py", "features.py")]
 
 
+def _model_cache_key(symbol, asset_class, interval, horizon, df, X, fwd, cfg):
+    # Timestamp and row count alone miss provider revisions and estimator changes.
+    backend = model_backend.lgb if cfg.use_gbm else None
+    identity = dict(symbol=symbol, asset=asset_class, interval=interval,
+                    horizon=horizon, config=asdict(cfg), sklearn=sklearn.__version__,
+                    lightgbm=backend.__version__ if backend is not None else None,
+                    columns=list(X.columns), provider=df.attrs.get("provider"))
+    digest = hashlib.sha256(json.dumps(identity, sort_keys=True).encode())
+    for path in _MODEL_SRC:
+        digest.update(Path(path).read_bytes())
+    for values in (X, fwd):
+        digest.update(pd.util.hash_pandas_object(values, index=True).values.tobytes())
+    return "wf:" + digest.hexdigest()
+
+
 def _model_results(symbol, asset_class, interval, horizon, df, X, fwd, cfg):
-    """Walk-forward + final model, cached on disk until a new candle closes (or the
-    model code changes). Repeat visits and server restarts then skip retraining."""
-    code = int(max(os.path.getmtime(p) for p in _MODEL_SRC))
-    key = f"wf:{symbol}:{asset_class}:{interval}:{horizon}:{df.index[-1].value}:{len(df)}:{code}"
+    key = _model_cache_key(symbol, asset_class, interval, horizon, df, X, fwd, cfg)
     hit = None if D.DEMO else D._cache_get(key, 7 * 86400)
     if hit is not None:
         meta = hit.attrs
@@ -164,19 +192,26 @@ def _analyze(symbol: str, asset_class: str, interval: str, horizon: int, bars: i
                               learned=J.learned_weights(asset_class))
     mtf = mtf_future.result()
     pool.shutdown(wait=False)
-    record = _journal(symbol.upper(), asset_class, interval, horizon, df, p_now, plan, analysis, mtf)
+    fresh = D.freshness(asset_class, interval, df.index[-1].timestamp())
+    if not fresh['fresh']:
+        plan.update(action="WAIT — STALE DATA", tone="neutral", exposure=0.0, account_risk_pct=0.0,
+                    reason="A newer candle is due. Refresh before considering an entry.")
+    record = _journal(symbol.upper(), asset_class, interval, horizon, df, p_now, plan, analysis, mtf, calibration) if fresh['fresh'] else None
     return {
         "symbol": symbol.upper(), "asset_class": asset_class, "interval": interval, "horizon": horizon,
         "provider": provider, "bars": len(df), "start": str(df.index[0]), "end": str(df.index[-1]),
-        "data_age_seconds": int(time.time() - df.index[-1].timestamp()) - BAR_S.get(interval, 0),
-        "freshness": D.freshness(asset_class, interval, df.index[-1].timestamp()),
+        "data_age_seconds": fresh["age_seconds"],
+        "valid_until": next_bar_close(asset_class, interval, df.index[-1].timestamp()) if fresh["fresh"] else None,
+        "freshness": fresh, "discarded_before_gap": df.attrs.get("discarded_before_gap", 0),
         "last_price": float(df["close"].iloc[-1]),
         "change_pct": float((df["close"].iloc[-1] / df["close"].iloc[-2] - 1) * 100),
         "signal": plan, "regime": regime(df), "mtf": mtf, "calibration": calibration, "journal": record,
         "analysis": analysis,
+        "market_evidence": LiquidityVolumeAgent().run(df, asset_class, interval),
+        "news_evidence": NewsEvidenceAgent().run(news_future.result()),
         "validation": {k: v for k, v in wf.metrics.items()},
         "momentum_baseline_accuracy": momentum_baseline(wf.fwd, np.log(df["close"]).diff(horizon)),
-        "backtest": {"config": bt_cfg.__dict__, **bt, "ml": bt_ml["strategy"], "blend": bt_blend["strategy"]},
+        "backtest": {"ml_input": "raw walk-forward scores, before live calibration", "config": bt_cfg.__dict__, **bt, "ml": bt_ml["strategy"], "blend": bt_blend["strategy"]},
         "features": importance,
         "proba_history": [{"t": int(t.timestamp()), "p": float(p)} for t, p in recent.items()],
         "ohlcv": D.to_json_bars(df, 400),

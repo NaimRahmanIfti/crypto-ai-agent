@@ -1,0 +1,14 @@
+{
+  "policy": "two-window-ohlc-v1",
+  "new_markets": ["SOL","XRP","LINK","LTC"],
+  "before_utc": "2026-12-18T00:00:00Z",
+  "bars": 3000,
+  "test_start_index": 1000,
+  "control": "At each non-overlapping opportunity choose LONG above EMA50 else SHORT. Require original close bootstrap expected R above 1.5x modeled roundtrip friction. Risk 2 ATR to stop, 4 ATR to target.",
+  "candidate": "Also require positive average R after the same stress in BOTH chronological halves of up to 500 trailing bars replayed as nonoverlapping OHLC paths. Minimum 8 paths per half. No promotion.",
+  "entry": "Next open, preserve relative levels. Gap stop at worse open. Same-bar conflicts stop first. Target capped. Close at horizon otherwise.",
+  "crypto": {"interval":"4h","horizon":12,"bps_per_side":15},
+  "stock": {"interval":"1d","horizon":10,"bps_per_side":5},
+  "reference_markets": ["BTC","ETH","SPY","QQQ","MSFT","AAPL"],
+  "promotion":false
+}

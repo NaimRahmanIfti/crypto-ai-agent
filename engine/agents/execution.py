@@ -33,8 +33,8 @@ class AlertsAgent(Agent):
     job = "Watch the stop, target and flat-by time of every GO trade and ring once when one is hit. Alerts inform; they never trade."
     skills = ("trader-alerts",)
 
-    def __init__(self, quote_fn=None):
-        self.path = state_path("alerts.json")
+    def __init__(self, quote_fn=None, *, storage=state_path):
+        self.path = storage("alerts.json")
         self.quote_fn = quote_fn or (lambda sym, asset: D.quote(D.Instrument(sym, asset, "1d")))
 
     def rules(self) -> list[dict]:
@@ -64,7 +64,9 @@ class AlertsAgent(Agent):
             key = (r["symbol"], r["asset"])
             if key not in quotes:
                 try:
-                    quotes[key] = float(self.quote_fn(*key)["price"])
+                    quote = self.quote_fn(*key)
+                    limit = load_rules()["max_quote_age_seconds"][key[1]]
+                    quotes[key] = float(quote["price"]) if D.quote_is_fresh(quote, key[1], limit) else None
                 except Exception:
                     quotes[key] = None
             p = quotes[key]
@@ -83,8 +85,8 @@ class BrokerAgent(Agent):
     job = "Turn GO signals into order tickets you place yourself. Nothing is sent to any broker."
     skills = ("trader-broker",)
 
-    def __init__(self):
-        self.path = state_path("broker_tickets.json")
+    def __init__(self, *, storage=state_path):
+        self.path = storage("broker_tickets.json")
 
     def ticket(self, s: Signal) -> dict:
         qty = s.get("shares")

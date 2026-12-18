@@ -34,8 +34,8 @@ class MemoryAgent(Agent):
     job = "Keep every trade idea as a thesis, from idea to closed position with a postmortem."
     skills = ("trader-memory-core",)
 
-    def __init__(self):
-        self.path = state_path("theses.json")
+    def __init__(self, *, storage=state_path):
+        self.path = storage("theses.json")
 
     def all(self) -> list[dict]:
         return _read(self.path, [])

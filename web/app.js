@@ -1,5 +1,5 @@
 import { Scene3D } from './scene3d.js?v=15';
-import { candleChart, equityChart, calibrationChart } from './charts.js?v=15';
+import { candleChart, equityChart, calibrationChart } from './charts.js?v=16';
 
 const $ = id => document.getElementById(id);
 const state = { asset: 'crypto', symbol: 'BTC', interval: '1d', horizon: 1, universe: null, last: null, forming: null, livePrice: null };
@@ -110,65 +110,174 @@ function renderControls() {
 let liveTimer = null;
 function startLive() {
   clearInterval(liveTimer);
-  $('live').textContent = '';
-  state.livePrice = null;
+  showClose(state.last, 'Checking quote…');
   pollLive();
-  pollFeedHealth();
   liveTimer = setInterval(pollLive, state.asset === 'crypto' ? 5000 : 15000);
 }
 
-const drawChart = (bars, proba) => candleChart($('candles'), bars, proba, (b, p) => {
+const drawChart = (bars, proba, evidence = null) => candleChart($('candles'), bars, proba, (b, p) => {
   $('hoverInfo').textContent = b ? `${new Date(b.t * 1000).toISOString().slice(0, 16).replace('T', ' ')}  O ${money(b.o)}  H ${money(b.h)}  L ${money(b.l)}  C ${money(b.c)}  V ${money(b.v)}${p != null ? `  P(up) ${pct(p)}` : ''}` : 'Hover or use arrow keys to inspect OHLCV.';
-}, `${state.asset}:${state.symbol}:${state.interval}`);
+}, `${state.asset}:${state.symbol}:${state.interval}`, evidence);
 
+
+function renderMarketEvidence(d) {
+  const evidence = d.market_evidence;
+  if (evidence) $('liquidityEvidence').innerHTML = `<div class="kpis"><div class="kpi"><small>Decision</small><b>${esc(evidence.status)}</b></div><div class="kpi"><small>Pattern direction</small><b>${esc(evidence.direction || 'No setup')}</b></div><div class="kpi"><small>Relative volume</small><b>${evidence.relative_volume == null ? 'Unavailable' : num(evidence.relative_volume)+'×'}</b></div><div class="kpi"><small>Prior range</small><b>${money(evidence.levels?.prior_low)} – ${money(evidence.levels?.prior_high)}</b></div><div class="kpi"><small>Invalidation level</small><b>${money(evidence.invalidation)}</b></div></div><p>${esc(evidence.note)}</p><small>${esc(evidence.limitation)} ${esc(evidence.volume_limit || "")} ${evidence.as_of ? "Observed at " + esc(new Date(evidence.as_of * 1000).toISOString()) : ""}</small>`;
+  if (d.news_evidence) $('evidenceNews').textContent = d.news_evidence.note + ' ' + d.news_evidence.items.map(x=>x.title+' — '+x.source).join(' | ');
+}
 
 // Transport health is distinct from quote freshness and closed-bar provenance.
+let feeds = null, feedSeq = 0, currentQuote = null;
+const metric = (n, unit = '') => Number.isFinite(n) && n >= 0 ? Number(n.toFixed(2)) + unit : 'Unknown';
+const feedError = source => source.error || (Array.isArray(source.errors) ? source.errors.join(' · ') : source.errors);
+const healthy = source => source?.connected === true && source.stale === false && !feedError(source);
+
+function feedSource(name, source) {
+  const age = source.age_seconds;
+  const connection = source.connected === true ? 'Connected' : source.connected === false ? 'Disconnected' : 'Connection unknown';
+  const freshness = source.stale === true ? 'Stale' : source.stale === false ? 'Not stale' : 'Freshness unknown';
+  const metrics = [
+    ['Age', metric(age, ' s')], ['Latency', metric(source.latency_ms, ' ms')],
+    ['Reconnects', metric(source.reconnects)], ['Rejected', metric(source.rejected)], ['Gaps', metric(source.gaps)]
+  ];
+  const error = feedError(source);
+  return `<div class="feed-source"><strong>${esc(name)}</strong>
+    <span class="${healthy(source) ? '' : 'feed-warning'}"> · ${connection} · ${freshness}</span>
+    ${error ? `<div class="feed-warning">Error · ${esc(error)}</div>` : ''}
+    <dl>${metrics.map(([key, value]) => `<div><dt>${key}</dt><dd>${value}</dd></div>`).join('')}</dl></div>`;
+}
+
+function displayFeeds(f, fallback) {
+  feeds = f;
+  const entries = Object.entries(f?.sources || {});
+  const ok = entries.filter(([, source]) => healthy(source)).length;
+  const status = f?.enabled === false ? 'Streaming disabled' :
+    f?.enabled !== true ? fallback : entries.length ? `${ok} of ${entries.length} streams healthy` : 'Awaiting sources';
+  const summary = (state.universe?.demo ? 'Demo · synthetic prices · ' : '') + status;
+  if ($('feedHealth').textContent !== summary) $('feedHealth').textContent = summary;
+  $('feedSources').innerHTML = entries.map(([name, source]) => feedSource(name, source || {})).join('');
+  $('feedPolicy').textContent = (f ? `Checked at ${new Date().toLocaleTimeString()}. ` : '') +
+    (f?.bar_policy || 'Charts use closed candles. Stream status does not verify individual quotes.');
+  if (currentQuote) describeQuote();
+}
+
 async function pollFeedHealth() {
-  if (document.hidden) return;
+  if (!state.universe || document.hidden) return;
+  const seq = ++feedSeq;
+  if (navigator.onLine === false) return displayFeeds(null, 'Offline · status unavailable');
   try {
     const f = await api('/api/feeds', 8000);
-    const entries = Object.entries(f.sources || {});
-    $('feedHealth').textContent = !f.enabled ? 'Streaming disabled · REST market data' :
-      entries.length ? entries.map(([name, source]) => `${name}: ${source.error ? 'error' : source.stale ? 'stale' : source.connected ? 'connected' : 'disconnected'}`).join(' · ') : 'Streaming enabled · awaiting source status';
-    $('feedHealth').title = f.bar_policy || 'Chart uses REST OHLCV; streaming quotes are display-only.';
-  } catch { $('feedHealth').textContent = 'Streaming health unavailable · chart uses REST candles'; }
+    if (seq === feedSeq) displayFeeds(f, 'Stream status unknown');
+  } catch {
+    if (seq === feedSeq) displayFeeds(null, 'Stream status unavailable · retrying');
+  }
 }
-setInterval(pollFeedHealth, 30000);
 
-let quoteBusy = false;
+function showClose(d, reason) {
+  currentQuote = null;
+  state.livePrice = null;
+  $('price').textContent = money(d.last_price);
+  $('price').classList.remove('flash-up', 'flash-down');
+  $('chg').textContent = d.change_pct == null ? '' : `${d.change_pct >= 0 ? '+' : ''}${d.change_pct.toFixed(2)}% last bar`;
+  $('chg').className = `chg ${d.change_pct >= 0 ? 'up' : 'down'}`;
+  $('live').dataset.warning = 'true';
+  $('live').textContent = `${state.universe?.demo ? 'Demo · synthetic ' : ''}Last close · ${reason}`;
+}
+
+function describeQuote() {
+  const q = currentQuote;
+  const age = Number.isFinite(q.event_ts) ? Date.now()/1000 - q.event_ts : Infinity;
+  const stream = q.transport === 'websocket';
+  const limit = stream ? 15 : state.last.asset_class === 'crypto' ? 180 : 1200;
+  const source = feeds?.sources?.[q.source];
+  const demo = state.universe?.demo || q.demo || /synthetic|demo/i.test(q.source);
+  const unverified = !q.source || !Number.isFinite(age) || age < -5 || q.verified === false ||
+    q.fresh === false || q.disconnected || q.connected === false || q.reconcile_required || q.error ||
+    (stream ? !feeds?.enabled || !healthy(source) : q.transport !== 'rest');
+  const label = demo ? 'Demo · synthetic quote' : q.stale || (Number.isFinite(age) && age > limit) ?
+    'Stale quote' : unverified ? 'Unverified quote' : 'Quote snapshot';
+  $('live').dataset.warning = String(label !== 'Quote snapshot');
+  $('live').textContent = [label, q.source, q.market, q.as_of || 'Exchange time unavailable', 'Chart uses closed bars'].filter(Boolean).join(' · ');
+}
+
+function refreshPrices() {
+  pollFeedHealth();
+  if (currentQuote) describeQuote();
+  pollLive();
+}
+window.addEventListener('online', refreshPrices);
+window.addEventListener('offline', () => {
+  ++feedSeq;
+  displayFeeds(null, 'Offline · status unavailable');
+  if (state.last) showClose(state.last, 'Offline · waiting for connection');
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshPrices(); });
+
+let quoteBusy = null;
 async function pollLive() {
   const d = state.last;
-  if (!d || document.hidden || quoteBusy) return;
-  quoteBusy = true;
+  if (!d || document.hidden) return;
+  if (navigator.onLine === false) return showClose(d, 'Offline · waiting for connection');
+  if (currentQuote) describeQuote();
+  if (quoteBusy === d) return;
+  quoteBusy = d;
   try {
-    const q = await api(`/api/quote?symbol=${d.symbol}&asset=${d.asset_class}`);
-    if (state.last !== d || !(q.price > 0)) return;
+    const q = await api(`/api/quote?symbol=${d.symbol}&asset=${d.asset_class}`, 12000);
+    if (state.last !== d || navigator.onLine === false) return;
+    if (!Number.isFinite(q.price) || q.price <= 0) return showClose(d, 'Invalid quote · retrying');
     const prev = state.livePrice;
     state.livePrice = q.price;
     const el = $('price');
     el.textContent = money(q.price);
-    if (prev != null && q.price !== prev) {
+    if (!reduceMotion && prev != null && q.price !== prev) {
       el.classList.remove('flash-up', 'flash-down'); void el.offsetWidth;
       el.classList.add(q.price > prev ? 'flash-up' : 'flash-down');
     }
     const cp = q.change_pct;
     $('chg').textContent = cp == null ? 'Change unavailable' : `${cp >= 0 ? '+' : ''}${cp.toFixed(2)}% ${d.asset_class === 'crypto' ? '24h' : 'today'}`;
     $('chg').className = `chg ${cp >= 0 ? 'up' : 'down'}`;
-    const age = q.event_ts ? Date.now() / 1000 - q.event_ts : Infinity;
-    const fresh = age >= -60 && age <= (d.asset_class === 'crypto' ? 180 : 1200);
-    $('live').innerHTML = `<i class="dot ${fresh ? '' : 'off'}"></i>${fresh ? 'Latest quote' : 'Delayed / unverified quote'} from ${esc(q.source)}${q.market ? `, ${esc(q.market)}` : ''}, ${esc(q.as_of || 'exchange time unavailable')}. Chart: closed bars.`;
-    // A polled last trade cannot reconstruct exchange OHLCV. Keep candles factual.
-    drawChart(d.ohlcv, d.proba_history);
+    currentQuote = q;
+    describeQuote();
   } catch (e) {
-    const offline = /No internet/i.test(e.message);
-    if (offline) setStatus('offline, retrying', 'err');
-    $('live').innerHTML = `<i class="dot off"></i>${offline ? 'Offline: no internet connection. Retrying automatically' : `Live price unavailable (${esc(e.message).slice(0, 90)})`}. Showing the last close.`;
-  } finally { quoteBusy = false; }
+    if (state.last !== d) return;
+    const offline = navigator.onLine === false || /No internet|offline/i.test(e.message);
+    showClose(d, offline ? 'Offline · retrying' : `Quote unavailable · retrying (${e.message.slice(0, 90)})`);
+  } finally {
+    if (quoteBusy === d) quoteBusy = null;
+  }
 }
 
 // ---------------------------------------------------------------- main load
-let loadSeq = 0;
+let loadSeq = 0, expiryTimer;
+function watchSignal(d, seq) {
+  if (!d.valid_until || seq !== loadSeq) return;
+  const expire = () => {
+    if (seq !== loadSeq || state.last !== d) return;
+    const left = d.valid_until * 1000 - Date.now();
+    if (left > 0) {
+      expiryTimer = setTimeout(expire, Math.min(left, 3600000));
+      return;
+    }
+    $('action').textContent = 'WAIT · New candle due';
+    $('meta').textContent = 'Previous analysis expired';
+    $('reason').textContent = 'Waiting for the next completed candle.';
+    $('levels').replaceChildren();
+    $('pUp').textContent = '—';
+    $('gaugeArc').style.strokeDashoffset = 314;
+    $('liquidityEvidence').textContent = 'Previous setup expired.';
+    $('verdict').textContent = 'WAIT';
+    scene?.setSignal('neutral', 0);
+    const refresh = () => {
+      if (seq !== loadSeq || state.last !== d) return;
+      if (!document.hidden && navigator.onLine !== false) load();
+      else expiryTimer = setTimeout(refresh, 5000);
+    };
+    expiryTimer = setTimeout(refresh, 2500);
+  };
+  expire();
+}
 async function load() {
+  clearTimeout(expiryTimer);
   const seq = ++loadSeq;
   renderControls();
   loading(true, `Training on ${state.symbol} ${state.interval}`);
@@ -177,16 +286,19 @@ async function load() {
   try {
     const d = await api(`/api/analyze?symbol=${state.symbol}&asset=${state.asset}&interval=${state.interval}&horizon=${state.horizon}`);
     if (seq !== loadSeq) return;  // a newer request superseded this one
+    currentQuote = null;
     state.last = d;
     state.forming = null;
     if (!intro.done) intro.step(0.85, 'Reading the chart, the news and the economy');
     render(d);
-    setStatus(`${d.provider}, ${d.compute_seconds}s`, 'live');
+    setStatus(`${d.provider}, ${d.compute_seconds}s`);
     startLive();
     startMtfLive();
+    watchSignal(d, seq);
   } catch (e) {
     if (seq !== loadSeq) return;
     setStatus('error', 'err');
+    currentQuote = null;
     state.last = null;
     showError(e.message);
   } finally {
@@ -206,11 +318,13 @@ function showError(msg) {
   const hint = /429|rate limit/i.test(msg) ? 'The data provider is rate-limiting this connection. Wait a few minutes or switch market.'
     : /unavailable|HTTP/i.test(msg) ? 'Run python3 scripts/diagnose.py to see which data source is failing.' : '';
   $('reason').innerHTML = `<span class="err-box"><b>${esc(msg)}</b>${esc(hint)}</span>`;
-  ['levels', 'valKpis', 'confBars', 'btStats', 'regime', 'features', 'horizons', 'scenarios', 'bullF', 'bearF', 'neutF', 'levelsMap', 'news', 'newsThemes',
-    'mtfTable', 'learnKinds', 'learnMisses', 'learnCal', 'learnSkill'].forEach(id => $(id).innerHTML = '');
+  ['levels', 'valKpis', 'confBars', 'btStats', 'regime', 'regimeNote', 'features', 'horizons', 'scenarios', 'bullF', 'bearF', 'neutF', 'levelsMap', 'news', 'newsThemes',
+    'mtfTable', 'learnKinds', 'learnMisses', 'swingReview', 'learnSummary', 'learnCal', 'confidenceAudit', 'learnSkill'].forEach(id => $(id).innerHTML = '');
   ['mtfVerdict', 'learnSummary'].forEach(id => $(id).textContent = '');
   $('verdict').textContent = '—';
   drawChart([], []);
+  $('liquidityEvidence').textContent = 'Checking closed candles and volume…';
+  $('evidenceNews').textContent = 'Waiting for dated news evidence.';
   ['calib', 'equity'].forEach(id => { const c = $(id); c.getContext('2d').clearRect(0, 0, c.width, c.height); });
 }
 
@@ -226,11 +340,6 @@ function render(d) {
   const tone = s.tone === 'up' ? 'up' : 'amber';
   $('heroCard').style.setProperty('--sig', SIG[tone]);
   $('sym').textContent = `${d.symbol}, ${d.asset_class === 'crypto' ? 'crypto' : 'stock'}, ${d.interval} candles, ${d.horizon}-bar horizon`;
-  if (state.livePrice == null) {
-    $('price').textContent = money(d.last_price);
-    $('chg').textContent = `${d.change_pct >= 0 ? '+' : ''}${d.change_pct.toFixed(2)}% last bar`;
-    $('chg').className = `chg ${d.change_pct >= 0 ? 'up' : 'down'}`;
-  }
   // The newest closed candle can legitimately be up to one candle old (a daily candle closes once a day),
   // so judge freshness by missing candles, not by age.
   const fr = d.freshness || { fresh: (d.data_age_seconds ?? 0) < 3600, missing_bars: 0 };
@@ -248,7 +357,9 @@ function render(d) {
     ['Volatility', `${pct(s.realized_vol, 0)} now, ${pct(s.target_vol, 0)} target`], ['Account risk if stopped', pct(s.account_risk_pct, 2)]];
   $('levels').innerHTML = lv.map(([k, x]) => `<div class="lv"><small>${k}</small><b>${x}</b></div>`).join('');
 
-  drawChart(d.ohlcv, d.proba_history);
+  drawChart(d.ohlcv, d.proba_history, d.market_evidence);
+  renderMarketEvidence(d);
+
 
   const edge = v.accuracy - v.baseline_accuracy;
   $('valKpis').innerHTML = [
@@ -272,8 +383,17 @@ function render(d) {
     rows.map(([k, key, f]) => `<tr><td>${k}</td><td>${showPerf(st, key, f)}</td><td>${showPerf(b.ml, key, f)}</td><td>${showPerf(b.blend, key, f)}</td><td>${showPerf(bh, key, f)}</td></tr>`).join('');
 
   const r = d.regime;
-  $('regime').innerHTML = [['Trend', r.trend, r.trend === 'uptrend' ? 'up' : r.trend === 'downtrend' ? 'down' : 'amber'],
-    ['Volatility', `${r.volatility}, p${Math.round(r.vol_percentile * 100)}`, r.volatility === 'high' ? 'down' : '']]
+  const mixed = r.trend === 'range';
+  const direction = r.trend === 'uptrend' ? 'above' : 'below';
+  const trendNote = mixed
+    ? 'Price and the 50- and 200-bar exponential moving averages (EMAs) disagree. A sideways market is still unconfirmed.'
+    : `Price is ${direction} the 50-bar EMA, which is ${direction} the 200-bar EMA.`;
+  const ranked = Number.isFinite(r.vol_percentile) && r.volatility !== 'unknown';
+  $('regimeNote').textContent = trendNote + (ranked
+    ? ' Volatility ranks the last 20 bars against up to 500 recent readings.'
+    : ' More history is needed to rank volatility.');
+  $('regime').innerHTML = [['Trend', mixed ? 'Mixed' : r.trend, r.trend === 'uptrend' ? 'up' : r.trend === 'downtrend' ? 'down' : 'amber'],
+    ['Volatility', ranked ? `${r.volatility}, p${Math.round(r.vol_percentile * 100)}` : 'Unknown', r.volatility === 'high' ? 'down' : '']]
     .map(([k, x, c]) => `<div class="kpi"><small>${k}</small><b class="${c}" style="font-size:16px">${x}</b></div>`).join('');
   const maxI = Math.max(...d.features.map(f => f.importance));
   $('features').innerHTML = d.features.slice(0, 10).map(f => `<div class="bar"><span>${f.feature.replace(/_/g, ' ')}</span><div class="track"><div class="fill" style="width:${f.importance / maxI * 100}%"></div></div><span>${pct(f.importance, 1)}</span></div>`).join('');
@@ -461,7 +581,12 @@ function startMtfLive() {
     try {
       const m = await api(`/api/mtf?symbol=${d.symbol}&asset=${d.asset_class}`, 30000);
       if (state.last === d) { d.mtf = m; renderMtf(m); $('mtfTag').textContent += `, updated ${new Date().toLocaleTimeString()}`; }
-    } catch { /* keep the last table; the next tick retries */ }
+    } catch {
+      if (state.last === d) {
+        renderMtf(null);
+        $('mtfTag').textContent = 'Refresh failed · retrying next minute';
+      }
+    }
   }, 60000);
 }
 
@@ -473,23 +598,44 @@ function renderLearning(d) {
     ['Error before', num(c.brier_raw, 3), 'Brier score'], ['Error after', num(c.brier_cal, 3), `${c.test_n ?? c.n} chronological holdout predictions`],
   ].map(([k, v, s]) => `<div class="kpi"><small>${k}</small><b>${v}</b><i>${s}</i></div>`).join('')
     : `<div class="empty">Not calibrated yet: ${esc(c.reason || 'not enough history')}.</div>`;
+  const audit = c.audit;
+  const box = $('confidenceAudit');
+  box.replaceChildren();
+  if (audit) {
+    const rows = Object.entries(audit.calibrated.thresholds).map(([level, group]) =>
+      `<tr><td>${level === '50' ? 'All calls' : level + '%+'}</td><td>${group.n}</td><td>${pct(group.confidence)}</td><td>${pct(group.accuracy)}</td></tr>`);
+    box.innerHTML = `<h4>Confidence vs. accuracy</h4>
+      <table class="stats"><thead><tr><th>Filter</th><th>Calls</th><th>Mean confidence</th><th>Correct</th></tr></thead>
+      <tbody>${rows.join('')}</tbody></table>
+      <p class="lead small">Historical test of ${audit.test_n} forecasts. Each filter counts both directions and excludes exact ties. A dash means no calls qualified.</p>
+      <p class="lead small">Lower Brier scores mean smaller errors. The calibrated model scored ${num(c.brier_cal, 5)} versus ${num(audit.brier_prior, 5)} for always using the earlier up rate. These filters do not place trades.</p>`;
+  }
+  const trial = d.journal?.swing_review;
+  let review = 'Open a four-hour crypto chart with real data to track a separate experiment for that symbol.';
+  if (trial) {
+    review = `${d.symbol} · 4h · ${trial.train_n} of ${trial.train_required} non-overlapping ten-bar outcomes collected.`;
+    if (trial.status === 'no_candidate') review += ' No adjustment met both training checks.';
+    if (Object.keys(trial.changes).length) {
+      review += ` Testing a 10% reduction in ${Object.keys(trial.changes).join(' and ')} weight. Later outcomes scored: ${trial.test_n} of ${trial.test_required}.`;
+    }
+    if (trial.candidate) {
+      const counts = x => `${x.correct} correct out of ${x.calls} calls`;
+      review += ` Fixed weights had ${counts(trial.baseline)}. Proposed weights had ${counts(trial.candidate)}.`;
+    }
+  }
+  $('swingReview').textContent = review + ' Active weights stay fixed.';
   const j = d.journal;
   if (!j) { $('learnSummary').textContent = 'The prediction journal is unavailable.'; return; }
   // Default view: only calls made under the current rules, the number that says whether they work.
   const rulesView = state.learnScope !== 'all' && j.current_rules;
-  const a = rulesView ? j.current_rules : j.asset_class, mk = j.market;
+  const a = rulesView ? j.current_rules : j.asset_class;
   const sinceTxt = j.rules_since ? new Date(j.rules_since * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : null;
   document.querySelectorAll('#learnScope button').forEach(b => b.classList.toggle('on', (b.dataset.scope === 'rules') === !!rulesView));
   $('learnScope').hidden = !j.current_rules;
   const cls = d.asset_class === 'crypto' ? 'crypto' : 'stock';
   $('learnTag').textContent = `${rulesView ? `since ${sinceTxt}: ` : ''}${a.total.toLocaleString()} ${cls} calls logged, ${a.resolved.toLocaleString()} checked, ${a.open.toLocaleString()} waiting`;
-  $('learnSummary').textContent = a.resolved === 0
-    ? `Learning has started. Every signal the bot gives is written to its journal with the price at that moment, then checked automatically when it comes due (next bar, 5 bars, 10 bars, by timeframe). Hit rates appear here as soon as the first calls resolve, and factor weights start adapting after ${40} checked swing calls.`
-    : `${a.learning_active ? 'Learning is active: factor weights are being adjusted from' : 'Collecting evidence:'} ${a.resolved.toLocaleString()} checked ${cls} calls. ` +
-      `For ${d.symbol}: ${mk.resolved} checked, ${mk.open} waiting. Hit rates below are live, out-of-sample results, not backtests.`;
-  if (rulesView) $('learnSummary').textContent = `Showing only calls made since the signal fix on ${sinceTxt}, ` +
-    `when 15m/4h stopped making calls and 30m/1h switched to reversal-only. ${a.resolved ? `${a.resolved} of them have been checked so far.` : 'None has come due yet.'} ` +
-    'Switch to "All calls" to include the older rules.';
+  $('learnSummary').textContent = (rulesView ? `Since ${sinceTxt}, ` : 'Across all rules, ') +
+    `${a.resolved.toLocaleString()} ${cls} forecasts have eligible outcomes. Hit rates measure direction, not profit.`;
   $('learnKinds').innerHTML = a.kinds.length ? a.kinds.map(k => `<div class="bar"><span>${esc(k.name)} (${k.n})</span>
       <div class="track"><div class="fill" style="width:${k.hit_rate * 100}%"></div><div class="mark" style="left:50%"></div></div>
       <span class="${k.hit_rate > 0.5 ? 'up' : 'down'}">${pct(k.hit_rate, 0)}</span></div>`).join('')
@@ -499,8 +645,8 @@ function renderLearning(d) {
   const fs = a.factor_skill || [];
   $('learnSkill').innerHTML = fs.length ? fs.map(f => `<div class="bar"><span>${esc(f.factor)} (n=${f.n})</span>
       <div class="track"><div class="fill" style="width:${Math.min(100, Math.abs(f.ic) * 200)}%;background:${f.ic >= 0 ? SIG.up : SIG.down}"></div></div>
-      <span>×${f.multiplier.toFixed(2)}</span></div>`).join('')
-    : '<div class="empty">Factor skill appears after 10 checked swing calls; weights adapt after 40.</div>';
+      <span>${f.ic.toFixed(2)}</span></div>`).join('')
+    : '<div class="empty">Correlation needs at least 10 eligible swing outcomes and variation in both scores and returns.</div>';
 }
 
 // ---------------------------------------------------------------- all markets screener
@@ -518,7 +664,7 @@ async function loadMarkets(reset = false) {
     mk.total = r.matches;
     const isStock = r.asset === 'stock';
     $('marketsTitle').textContent = isStock ? `All US stocks (${r.total.toLocaleString()})` : `All crypto (${r.total.toLocaleString()} coins)`;
-    $('marketsTag').innerHTML = `<span class="fresh ${r.age_seconds < 120 ? 'ok' : 'stale'}"><i class="dot"></i>prices ${r.age_seconds < 60 ? 'live' : `${Math.round(r.age_seconds / 60)} min old`}</span>`;
+    $('marketsTag').innerHTML = `<span class="fresh ${r.age_seconds < 120 ? 'ok' : 'stale'}"><i class="dot"></i>prices ${state.universe?.demo ? 'synthetic · demo' : `snapshot age ${metric(r.age_seconds, ' s')}`}</span>`;
     const sc = r.scan;
     $('mkNote').textContent = sc.running ? `Signal scan running: ${sc.done} of ${sc.total} ${isStock ? 'largest stocks' : 'largest coins'} done. Others get a full signal when you open them.`
       : sc.finished_at ? `Signals cover the ${sc.total} largest ${isStock ? 'stocks' : 'coins'} (daily bars, refreshed every 3 hours). Open any market for its full analysis.`
@@ -745,6 +891,11 @@ function setView(v, push = true) {
   if (v === 'agents') loadDesk();
   if (v === 'paper') loadPaper();
   if (v === 'account') loadAccount();
+  else {
+    $('pwForm').reset();
+    $('exportForm').reset();
+    $('tfaBox').replaceChildren();
+  }
   if (v === 'team') loadTeam();
   scene?.setView?.(v);
 }
@@ -764,24 +915,75 @@ const VERDICT = { positive: ['amber', 'positive sample; unvalidated'], failing: 
   unproven: ['amber', 'no clear edge yet'], 'too few': ['', 'collecting trades'] };
 let paperTimer = null;
 
+function paperStatus(p) {
+  const schedule = p.scan_job?.status === 'review' ? 'Entries paused for review'
+    : p.scheduler_enabled === false ? 'Scheduler paused · No scheduled runs'
+    : p.scheduler_enabled === true ? 'Scheduler enabled' : 'Scheduler status unavailable';
+  const auto = p.auto === true ? 'on' : p.auto === false ? 'off' : 'unknown';
+  const cadence = p.scheduler_enabled && p.auto && p.every_minutes ? ` · Every ${p.every_minutes} min` : '';
+  const running = p.desk?.running ? ` · Running now (${p.desk.stage})` : '';
+  const last = p.last_run ? ` · Last run ${new Date(p.last_run.at * 1000).toLocaleString()} (${p.last_run.asset})` : '';
+  return `${schedule} · Auto setting ${auto}${cadence}${running}${last}`;
+}
+
+function paperBook(book) {
+  if (book === 'account') return '<strong class="paper-account">Account</strong>';
+  if (book === 'shadow') return '<strong class="paper-shadow">Shadow</strong>';
+  return esc(book || 'Unknown');
+}
+
 async function loadPaper() {
   clearTimeout(paperTimer);
   let p;
   try { p = await api('/api/paper', 20000); }
-  catch (err) { $('paperKpis').innerHTML = `<p class="err">${esc(err.message)}</p>`; return; }
+  catch (err) {
+    $('paperAuto').disabled = true;
+    $('paperTag').textContent = `Scheduler status unavailable. Paper results may be stale. ${err.message}`;
+    return;
+  }
   const a = p.account;
-  const perf = p.performance;
-  $('paperAudit').textContent = 'Detailed cost and drawdown statistics unavailable.';
-  if (perf) $('paperAudit').innerHTML = `<p><b>Separate books, separate conclusions.</b> Shadow results are unconstrained research, not account returns.</p><div class="table-wrap"><table class="scan"><thead><tr><th>Book</th><th>Closed</th><th>Net P&L</th><th>Average win</th><th>Average loss</th><th>Expectancy / trade</th><th>Modeled costs</th><th>Realized drawdown</th></tr></thead><tbody>${Object.entries(perf.books).map(([book,m]) => `<tr><td>${esc(book)}</td><td>${m.n}</td><td>${usd(m.pnl)}</td><td>${usd(m.average_win)}</td><td>${usd(m.average_loss)}</td><td>${usd(m.expectancy)}</td><td>${usd(m.cost)}</td><td>${pct(m.realized_max_drawdown)}</td></tr>`).join('')}</tbody></table></div><p>Drawdown uses closed trades only and omits open-position risk. Shadow drawdown has no shared capital basis. Marked portfolio statistics appear below when sufficient observations exist. Legacy regime: unknown. ${p.voided} trades have missing-data exclusions.</p>`;
-
+  const books = p.performance?.books;
+  $('paperAudit').innerHTML = `<thead><tr><th>Book</th><th>Closed</th><th>Net P&L</th><th>Average win</th><th>Average loss</th><th>Mean P&L / trade</th><th>Modeled costs</th><th>Realized drawdown</th></tr></thead>
+    <tbody>${['account', 'shadow'].map(book => {
+      const m = books?.[book];
+      const count = m?.n ?? p[book]?.n ?? 0;
+      const label = `<th scope="row">${paperBook(book)}</th><td>${count}</td>`;
+      if (!count || !m) return `<tr>${label}<td colspan="6">${count ? 'Details unavailable' : 'No closed trades'}</td></tr>`;
+      return `<tr>${label}<td>${usd(m.pnl)}</td><td>${usd(m.average_win)}</td><td>${usd(m.average_loss)}</td>
+        <td>${usd(m.expectancy)}</td><td>${usd(m.cost)}</td><td>${book === 'account' ? pct(m.realized_max_drawdown) : 'Not applicable'}</td></tr>`;
+    }).join('')}</tbody>`;
+  $('paperLimits').textContent = `Realized drawdown excludes open positions. Missing data excluded ${p.voided ?? 0} trades. Legacy regimes are unknown.`;
+  $('paperPortfolio').textContent = '';
   const portfolio = p.portfolio;
   if (portfolio) {
     const m = portfolio.metrics, latest = portfolio.latest;
-    $('paperAudit').insertAdjacentHTML('beforeend', `<div class="kpis"><div class="kpi"><small>Marked equity · after estimated costs</small><b>${usd(latest?.equity)}</b></div><div class="kpi"><small>Marked drawdown · continuous segment</small><b>${pct(m.max_drawdown)}</b></div><div class="kpi"><small>Portfolio Sharpe</small><b>${m.sharpe == null ? 'Not enough evidence' : num(m.sharpe)}</b></div></div><p>${esc(m.note)} ${portfolio.total_marks} marks; ${portfolio.incomplete_marks} incomplete. ${esc(portfolio.note)}</p>`);
+    const limits = portfolio.risk_limits;
+    if (limits) {
+      const message = limits.paused
+        ? `New account entries paused — ${limits.paused}. Existing exits remain active.`
+        : `Remaining loss budget: ${usd(limits.room)}. The ${limits.binding} limit is closest. Other entry checks still apply.`;
+      $('paperPortfolio').insertAdjacentHTML('beforeend', `<h4>Paper risk limits</h4>
+        <p id="paperRiskStatus" role="status">${esc(message)}</p>
+        <div class="kpis"><div class="kpi"><small>Reserved at stops</small><b>${usd(limits.reserved)}</b></div>
+        <div class="kpi"><small>Account peak</small><b>${usd(limits.peak)}</b></div>
+        <div class="kpi"><small>Current drawdown · ${limits.max_drawdown_pct}% limit</small><b>${pct(limits.drawdown)}</b></div></div>`);
+    }
+    $('paperPortfolio').insertAdjacentHTML('beforeend', `<div class="kpis"><div class="kpi"><small>Marked equity · after estimated costs</small><b>${usd(latest?.equity)}</b></div><div class="kpi"><small>Marked drawdown · continuous segment</small><b>${pct(m.max_drawdown)}</b></div><div class="kpi"><small>Portfolio Sharpe</small><b>${m.sharpe == null ? 'Not enough evidence' : num(m.sharpe)}</b></div></div><p>${esc(m.note)} ${portfolio.total_marks} marks; ${portfolio.incomplete_marks} incomplete. ${esc(portfolio.note)}</p>`);
   }
-  $('paperAuto').checked = !!p.auto;
-  $('paperTag').textContent = p.desk.running ? `desk running: ${p.desk.stage}` :
-    p.auto ? `autopilot on, every ${p.every_minutes} min${p.last_run ? `; last ${new Date(p.last_run.at * 1000).toLocaleTimeString()} (${p.last_run.asset})` : ''}` : 'autopilot off';
+  $('scanReview').hidden = p.scan_job?.status !== 'review';
+  $('ackScan').onclick = async () => {
+    $('ackScan').disabled = true;
+    try {
+      await apiPost('/api/paper/acknowledge', { scheduled_at: p.scan_job.scheduled_at });
+      await loadPaper();
+    } catch (err) { $('paperTag').textContent = err.message; }
+    finally { $('ackScan').disabled = false; }
+  };
+  $('paperAuto').checked = p.auto === true;
+  $('paperAuto').disabled = typeof p.auto !== 'boolean';
+  $('paperTag').classList.toggle('amber', p.scheduler_enabled !== true);
+  const status = paperStatus(p);
+  if ($('paperTag').textContent !== status) $('paperTag').textContent = status;
   const ret = (a.balance - a.start) / a.start;
   const kpi = (label, val, cls = '', sub = '') => `<div class="kpi"><small>${label}</small><b class="${cls}">${val}</b>${sub ? `<i>${sub}</i>` : ''}</div>`;
   $('paperKpis').innerHTML = [
@@ -796,13 +998,15 @@ async function loadPaper() {
   ].join('');
   const equity = portfolio?.equity || [];
   $('paperEquity').hidden = equity.length < 2;
-  if (equity.length >= 2) equityChart($('paperEquity'), equity);
+  if (equity.length >= 2) {
+    $('paperEquity').setAttribute('aria-label',
+      `Paper account equity relative to starting capital, from ${pct(equity[0].s)} to ${pct(equity[equity.length - 1].s)} across ${equity.length} marks.`);
+    equityChart($('paperEquity'), equity);
+  }
 
-  // Promised vs delivered: the replay's predicted odds against what the demo trades actually did.
-  const c = p.calibration, all = [p.account, p.shadow].filter(x => x.n);
-  const n = all.reduce((t, x) => t + x.n, 0);
-  $('paperTruth').innerHTML = !c.n ? '<p class="lead small">No closed demo trades yet. Trades close at their stop, target or time limit; for daily setups that can take days. Hourly crypto setups close within about 6 hours.</p>' :
-    `<p class="lead small">Over ${c.n} closed demo trades (both books), before any trade the desk predicted:</p>
+  const c = p.calibration;
+  $('paperTruth').innerHTML = !c.n ? '<p class="lead small">No closed trades with predictions yet.</p>' :
+    `<p class="lead small">Predictions recorded before ${c.n} closed trades across both books</p>
     <div class="kpis">
       ${kpi('Target hit: predicted', pct(c.predicted_target, 0))}${kpi('Target hit: actual', pct(c.actual_target, 0), Math.abs(c.actual_target - c.predicted_target) < 0.08 ? 'up' : 'amber')}
       ${kpi('Replay: gross estimate', rr(c.predicted_r))}${kpi('Realized: net result', rr(c.actual_r), c.actual_r > 0 ? 'up' : 'down', 'after fees and slippage')}
@@ -821,18 +1025,17 @@ async function loadPaper() {
       p.by_style.map(s => `<tr><td><b>${esc(s.style)}</b></td><td>${s.open}</td>${cell(s.long)}${cell(s.short)}</tr>`).join('')}</tbody>`
     : '<tr><td class="lead small">No demo trades yet.</td></tr>';
 
-  $('paperSetups').innerHTML = p.by_setup.length ? `<thead><tr><th>Setup</th><th>Market</th><th>Closed</th><th>Winners</th><th>Average</th><th>Confidence</th><th>Verdict</th></tr></thead><tbody>${
+  $('paperSetups').innerHTML = p.by_setup.length ? `<thead><tr><th>Setup</th><th>Market</th><th>Closed</th><th>Winners</th><th>Average</th><th>Test statistic</th><th>Sample assessment</th></tr></thead><tbody>${
     p.by_setup.map(s => { const [cls, txt] = VERDICT[s.verdict] || ['', s.verdict];
       return `<tr><td>${esc(s.setup.replace(/_/g, ' '))}</td><td>${esc(s.asset)}</td><td>${s.n}${s.n < s.need ? ` <small>of ${s.need}</small>` : ''}</td>
         <td>${s.n ? pct(s.win_rate, 0) : '—'}</td><td class="${s.avg_r > 0 ? 'up' : s.avg_r < 0 ? 'down' : ''}">${s.n ? rr(s.avg_r) : '—'}</td>
         <td>${s.t == null ? '—' : `t = ${s.t.toFixed(1)}`}</td><td><span class="tag ${cls}">${txt}</span></td></tr>`; }).join('')}</tbody>`
-    : '<tr><td class="lead small">No demo trades yet. Run the desk from the Agents tab, or leave autopilot on.</td></tr>';
+    : '<tr><td class="lead small">No setup results yet.</td></tr>';
 
   $('paperOpenTag').textContent = `${p.open.length} open or waiting`;
-  $('paperOpen').innerHTML = p.open.length ? `<thead><tr><th>Market</th><th>Setup</th><th>Style</th><th>Side</th><th>Book</th><th>Status</th><th>Entry</th><th>Stop</th><th>Target</th><th>Now</th><th>Open P&L</th><th>Closes by</th></tr></thead><tbody>${
-    p.open.map(t => `<tr><td><b>${esc(t.symbol)}</b> <small>${esc(t.asset)}</small></td><td>${esc(t.setup.replace(/_/g, ' '))}</td>
+  $('paperOpen').innerHTML = p.open.length ? `<thead><tr><th>Book</th><th>Market</th><th>Setup</th><th>Style</th><th>Side</th><th>Status</th><th>Entry</th><th>Stop</th><th>Target</th><th>Now</th><th>Open P&L</th><th>Closes by</th></tr></thead><tbody>${
+    p.open.map(t => `<tr><td>${paperBook(t.book)} ${t.book === 'shadow' ? esc(DEC[t.decision]) : ''}</td><td><b>${esc(t.symbol)}</b> <small>${esc(t.asset)}</small></td><td>${esc(t.setup.replace(/_/g, ' '))}</td>
       <td>${esc(t.style)}</td><td class="${t.side === 'LONG' ? 'up' : 'down'}">${esc(t.side)}</td>
-      <td>${t.book === 'account' ? 'account' : `shadow <small>(${DEC[t.decision]})</small>`}</td>
       <td>${t.status === 'OPEN' ? 'open' : `waiting: ${t.order_type === 'stop' ? 'breakout trigger' : t.order_type === 'open' ? 'market open' : 'price'}`}</td>
       <td>${money(t.fill ?? t.entry_plan)}</td><td>${t.setup === 'pair_spread' ? `z ${num(t.stop)}` : money(t.stop)}</td>
       <td>${t.setup === 'pair_spread' ? 'z 0' : money(t.target)}</td><td>${t.setup === 'pair_spread' ? (t.last_price != null ? `z ${num(t.last_price)}` : '—') : money(t.last_price)}</td>
@@ -840,12 +1043,12 @@ async function loadPaper() {
       <td>${t.until ? when(t.until) : '—'}</td></tr>`).join('')}</tbody>`
     : '<tr><td class="lead small">No open demo trades.</td></tr>';
 
-  $('paperHistory').innerHTML = p.closed.length ? `<thead><tr><th>Closed</th><th>Market</th><th>Setup</th><th>Style</th><th>Side</th><th>Book</th><th>Gate</th><th>Entry</th><th>Exit</th><th>Why</th><th>Result</th><th>P&L</th><th>Best / worst</th></tr></thead><tbody>${
+  $('paperHistory').innerHTML = p.closed.length ? `<thead><tr><th>Closed</th><th>Book</th><th>Market</th><th>Setup</th><th>Style</th><th>Side</th><th>Gate</th><th>Entry</th><th>Exit</th><th>Why</th><th>Result</th><th>P&L</th><th>Best / worst</th></tr></thead><tbody>${
     p.closed.map(t => t.status === 'CANCELLED' || t.status === 'VOID'
-      ? `<tr class="muted"><td>${when(t.closed)}</td><td><b>${esc(t.symbol)}</b></td><td>${esc(t.setup.replace(/_/g, ' '))}</td><td>${esc(t.style)}</td><td>${esc(t.side)}</td><td>${esc(t.book)}</td><td>${DEC[t.decision] || ''}</td><td colspan="6">${t.status === 'VOID' ? 'voided, not counted' : 'not filled'}: ${esc(t.exit_reason)}</td></tr>`
-      : `<tr><td>${when(t.closed)}</td><td><b>${esc(t.symbol)}</b> <small>${esc(t.asset)}</small></td><td>${esc(t.setup.replace(/_/g, ' '))}</td>
+      ? `<tr class="muted"><td>${when(t.closed)}</td><td>${paperBook(t.book)}</td><td><b>${esc(t.symbol)}</b></td><td>${esc(t.setup.replace(/_/g, ' '))}</td><td>${esc(t.style)}</td><td>${esc(t.side)}</td><td>${DEC[t.decision] || ''}</td><td colspan="6">${t.status === 'VOID' ? 'voided, not counted' : 'not filled'}: ${esc(t.exit_reason)}</td></tr>`
+      : `<tr><td>${when(t.closed)}</td><td>${paperBook(t.book)}</td><td><b>${esc(t.symbol)}</b> <small>${esc(t.asset)}</small></td><td>${esc(t.setup.replace(/_/g, ' '))}</td>
       <td>${esc(t.style)}</td><td class="${t.side === 'LONG' ? 'up' : 'down'}">${esc(t.side)}</td>
-      <td>${esc(t.book)}</td><td>${DEC[t.decision] || ''}</td><td>${money(t.fill)}</td><td>${money(t.exit)}</td><td>${esc(t.exit_reason)}</td>
+      <td>${DEC[t.decision] || ''}</td><td>${money(t.fill)}</td><td>${money(t.exit)}</td><td>${esc(t.exit_reason)}</td>
       <td class="${t.r > 0 ? 'up' : 'down'}">${rr(t.r)}</td><td class="${t.pnl > 0 ? 'up' : 'down'}">${usd(t.pnl)}</td>
       <td>${t.mfe_r == null ? '—' : `${rr(t.mfe_r)} / ${rr(t.mae_r)}`}</td></tr>`).join('')}</tbody>`
     : '<tr><td class="lead small">No closed demo trades yet.</td></tr>';
@@ -878,35 +1081,65 @@ $('signOut').onclick = async () => {
   location.replace('/login');
 };
 
+$('exportForm').onsubmit = async e => {
+  e.preventDefault();
+  const button = e.currentTarget.querySelector('button');
+  button.disabled = true;
+  $('exportMsg').textContent = 'Preparing your private download…';
+  try {
+    const result = await apiPost('/api/paper/export', {
+      password: $('exportPassword').value, code: $('exportCode').value
+    });
+    const url = URL.createObjectURL(new Blob([JSON.stringify(result)], {type:'application/json'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'paper-trades.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    $('exportMsg').textContent = `Download requested for ${result.trades.length} trades.`;
+  } catch (err) { $('exportMsg').textContent = err.message; }
+  finally { $('exportForm').reset(); button.disabled = false; }
+};
+
 function loadAccount() {
   const on = !!state.user?.two_factor;
+  $('pwCode').hidden = !on;
+  $('pwCode').required = on;
+  $('exportCode').hidden = !on;
+  $('exportCode').required = on;
+  $('exportMsg').textContent = '';
   $('tfaTag').textContent = on ? 'on' : 'off';
   $('tfaTag').className = `tag ${on ? 'up' : 'amber'}`;
   $('tfaText').textContent = on
     ? 'Signing in needs your password and a 6-digit code from your authenticator app.'
     : 'Add a 6-digit code from an authenticator app (Google Authenticator, 1Password, Authy) on top of your password. Recommended for admins.';
+  if (state.adminMfa && state.user.role === 'admin' && on) {
+    $('tfaBox').textContent = 'Two-step sign-in is required for administrators.';
+    return;
+  }
   $('tfaBox').innerHTML = on
-    ? `<form class="inline-form" id="tfaOff"><input id="tfaPw" type="password" placeholder="Your password" autocomplete="current-password" aria-label="Password"><button>Turn off</button></form><p class="lead small" id="tfaMsg"></p>`
-    : `<button id="tfaStart" type="button">Set up two-step sign-in</button><p class="lead small" id="tfaMsg"></p>`;
+    ? `<form class="inline-form" id="tfaOff"><input id="tfaPw" type="password" placeholder="Your password" autocomplete="current-password" aria-label="Password"><input id="tfaOffCode" inputmode="numeric" autocomplete="one-time-code" required pattern="[0-9]{6}" placeholder="Fresh 6-digit code" aria-label="New authenticator code"><button>Turn off and sign out</button></form><p class="lead small" id="tfaMsg"></p>`
+    : `<form class="inline-form" id="tfaStart"><input id="tfaStartPw" type="password" autocomplete="current-password" placeholder="Current password" aria-label="Confirm password to set up two-step sign-in" required><button>Set up two-step sign-in</button></form><p class="lead small" id="tfaMsg"></p>`;
   if (on) {
     $('tfaOff').onsubmit = async e => {
       e.preventDefault();
-      try { await apiPost('/api/auth/2fa/disable', { password: $('tfaPw').value }); state.user.two_factor = false; loadAccount(); }
+      try { await apiPost('/api/auth/2fa/disable', { password: $('tfaPw').value, code: $('tfaOffCode').value }); location.replace('/login'); }
       catch (err) { $('tfaMsg').textContent = err.message; }
     };
   } else {
-    $('tfaStart').onclick = async () => {
+    $('tfaStart').onsubmit = async e => {
+      e.preventDefault();
       let s;
-      try { s = await apiPost('/api/auth/2fa/begin'); } catch (err) { $('tfaMsg').textContent = err.message; return; }
+      try { s = await apiPost('/api/auth/2fa/begin', { password: $('tfaStartPw').value }); } catch (err) { $('tfaMsg').textContent = err.message; return; }
       $('tfaBox').innerHTML = `
         <p class="lead small">In your authenticator app choose “enter a setup key” and type this key, or paste the link into an app that accepts it.</p>
         <div class="linkbox"><code>${esc(s.secret.replace(/(.{4})/g, '$1 ').trim())}</code></div>
         <div class="linkbox"><code>${esc(s.uri)}</code></div>
-        <form class="inline-form" id="tfaOn"><input id="tfaCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" autocomplete="one-time-code" aria-label="Code"><button>Confirm and turn on</button></form>
+        <form class="inline-form" id="tfaOn"><input id="tfaCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" autocomplete="one-time-code" aria-label="Code"><button>Confirm and sign out</button></form>
         <p class="lead small" id="tfaMsg"></p>`;
       $('tfaOn').onsubmit = async e => {
         e.preventDefault();
-        try { await apiPost('/api/auth/2fa/enable', { secret: s.secret, code: $('tfaCode').value }); state.user.two_factor = true; loadAccount(); }
+        try { await apiPost('/api/auth/2fa/enable', { secret: s.secret, code: $('tfaCode').value }); location.replace('/login'); }
         catch (err) { $('tfaMsg').textContent = err.message; }
       };
     };
@@ -915,7 +1148,7 @@ function loadAccount() {
 $('pwForm').onsubmit = async e => {
   e.preventDefault();
   try {
-    const r = await apiPost('/api/auth/password', { old: $('pwOld').value, new: $('pwNew').value });
+    const r = await apiPost('/api/auth/password', { old: $('pwOld').value, new: $('pwNew').value, code: $('pwCode').value });
     $('pwMsg').textContent = r.note;
     setTimeout(() => location.replace('/login'), 1500);
   } catch (err) { $('pwMsg').textContent = err.message; }
@@ -1010,9 +1243,14 @@ let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() 
   try {
     const me = await api('/api/auth/me', 15000);  // a 401 here sends the visitor to /login
     state.user = me.user; state.csrf = me.csrf;
+    state.adminMfa = me.admin_mfa;
+    $('exportCard').hidden = !me.exports;
     renderUser();
     state.universe = await api('/api/universe');
+    pollFeedHealth();
+    setInterval(pollFeedHealth, 30000);
   } catch (e) {
+    displayFeeds(null, navigator.onLine === false ? 'Offline' : 'Server unavailable');
     intro.step(1, 'Cannot reach the server');
     banner('Cannot reach the server. Start it with <code>python3 server.py</code> and reload this page.');
     intro.finish();

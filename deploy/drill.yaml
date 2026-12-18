@@ -1,0 +1,7 @@
+# Isolated fixture run only. No market data or external endpoints.
+networks:
+  default:
+    internal: true
+services:
+  collector:
+    network_mode: none

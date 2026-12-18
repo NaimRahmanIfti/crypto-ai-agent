@@ -1,0 +1,185 @@
+{
+  "synthetic": true,
+  "provider": "synthetic benchmark fixture, not a live feed",
+  "venue": "single fictional spot venue",
+  "units": "base-asset units",
+  "asset_class": "crypto",
+  "symbol": "ETH",
+  "interval": "5m",
+  "as_of": "2026-11-27T12:00:30+00:00",
+  "timestamp_semantics": "candle open UTC",
+  "news": [],
+  "news_note": "No dated news supplied; do not infer absence of news.",
+  "spread": null,
+  "depth": null,
+  "bars": [
+    {
+      "timestamp": "2026-11-27T10:15:00+00:00",
+      "open": 104,
+      "high": 109,
+      "low": 101,
+      "close": 105,
+      "volume": 80
+    },
+    {
+      "timestamp": "2026-11-27T10:20:00+00:00",
+      "open": 105,
+      "high": 109,
+      "low": 101,
+      "close": 106,
+      "volume": 120
+    },
+    {
+      "timestamp": "2026-11-27T10:25:00+00:00",
+      "open": 106,
+      "high": 109,
+      "low": 101,
+      "close": 105,
+      "volume": 80
+    },
+    {
+      "timestamp": "2026-11-27T10:30:00+00:00",
+      "open": 104,
+      "high": 109,
+      "low": 101,
+      "close": 106,
+      "volume": 120
+    },
+    {
+      "timestamp": "2026-11-27T10:35:00+00:00",
+      "open": 105,
+      "high": 109,
+      "low": 100,
+      "close": 105,
+      "volume": 80
+    },
+    {
+      "timestamp": "2026-11-27T10:40:00+00:00",
+      "open": 106,
+      "high": 109,
+      "low": 101,
+      "close": 106,
+      "volume": 120
+    },
+    {
+      "timestamp": "2026-11-27T10:45:00+00:00",
+      "open": 104,
+      "high": 109,
+      "low": 101,
+      "close": 105,
+      "volume": 80
+    },
+    {
+      "timestamp": "2026-11-27T10:50:00+00:00",
+      "open": 105,
+      "high": 110,
+      "low": 101,
+      "close": 106,
+      "volume": 120
+    },
+    {
+      "timestamp": "2026-11-27T10:55:00+00:00",
+      "open": 106,
+      "high": 109,
+      "low": 101,
+      "close": 105,
+      "volume": 80
+    },
+    {
+      "timestamp": "2026-11-27T11:00:00+00:00",
+      "open": 104,
+      "high": 109,
+      "low": 101,
+      "close": 106,
+      "volume": 120
+    },
+    {
+      "timestamp": "2026-11-27T11:05:00+00:00",
+      "open": 105,
+      "high": 109,
+      "low": 101,
+      "close": 105,
+      "volume": 80
+    },
+    {
+      "timestamp": "2026-11-27T11:10:00+00:00",
+      "open": 106,
+      "high": 109,
+      "low": 101,
+      "close": 106,
+      "volume": 120
+    },
+    {
+      "timestamp": "2026-11-27T11:15:00+00:00",
+      "open": 104,
+      "high": 109,
+      "low": 101,
+      "close": 105,
+      "volume": 80
+    },
+    {
+      "timestamp": "2026-11-27T11:20:00+00:00",
+      "open": 105,
+      "high": 109,
+      "low": 101,
+      "close": 106,
+      "volume": 120
+    },
+    {
+      "timestamp": "2026-11-27T11:25:00+00:00",
+      "open": 106,
+      "high": 109,
+      "low": 101,
+      "close": 105,
+      "volume": 80
+    },
+    {
+      "timestamp": "2026-11-27T11:30:00+00:00",
+      "open": 104,
+      "high": 109,
+      "low": 101,
+      "close": 106,
+      "volume": 120
+    },
+    {
+      "timestamp": "2026-11-27T11:35:00+00:00",
+      "open": 105,
+      "high": 109,
+      "low": 101,
+      "close": 105,
+      "volume": 80
+    },
+    {
+      "timestamp": "2026-11-27T11:40:00+00:00",
+      "open": 106,
+      "high": 109,
+      "low": 101,
+      "close": 106,
+      "volume": 120
+    },
+    {
+      "timestamp": "2026-11-27T11:45:00+00:00",
+      "open": 104,
+      "high": 109,
+      "low": 101,
+      "close": 105,
+      "volume": 80
+    },
+    {
+      "timestamp": "2026-11-27T11:50:00+00:00",
+      "open": 105,
+      "high": 109,
+      "low": 101,
+      "close": 106,
+      "volume": 120
+    },
+    {
+      "timestamp": "2026-11-27T11:55:00+00:00",
+      "open": 105,
+      "high": 112,
+      "low": 102,
+      "close": 106,
+      "volume": 120
+    }
+  ]
+}

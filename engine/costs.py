@@ -71,3 +71,12 @@ def signal_unit_risk(signal, price=None, rules=None):
     model = signal.context.get('cost_assumptions') or assumptions(signal.asset, rules or load())
     return (abs(entry-stop) + side_rate(model)*(entry+stop)
             + holding_cost(model, entry, signal.side, signal_horizon(signal)))
+
+
+def entry_cost_r(model, entry, stop, target, side, seconds, multiplier):
+    """Stress both sides and holding charges against the original price-risk unit."""
+    distance = abs(entry - stop)
+    if not distance or not math.isfinite(multiplier) or multiplier < 1:
+        raise ValueError('Invalid price risk or entry cost multiplier')
+    execution = side_rate(model) * (entry + max(stop, target))
+    return multiplier * (execution + holding_cost(model, entry, side, seconds)) / distance

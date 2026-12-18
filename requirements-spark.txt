@@ -1,0 +1,2 @@
+# Optional offline analytics; not required by the web server. Use Java 17.
+pyspark==3.5.7

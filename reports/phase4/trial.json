@@ -1,0 +1,363 @@
+{
+  "source": "https://data-api.binance.vision/api/v3/klines",
+  "quote_currency": "USDT",
+  "interval": "4h",
+  "bars": 9000,
+  "scope": "Historical diagnostic only. No live orders, parameter selection or forward proof.",
+  "results": {
+    "BTC": {
+      "sha256": "b6161a4be94a4c24efe0c8c2ea591b5accdc76492f3a48c7bbad1f0eec9c8b64",
+      "start": "2022-11-06 00:00:00+00:00",
+      "end_open": "2026-12-14 20:00:00+00:00",
+      "normal": {
+        "settings": {
+          "interval": "4h",
+          "lookback": 20,
+          "holdout_fraction": 0.3,
+          "relative_volume_min": 1.5,
+          "extra_latency_bars": 1,
+          "holding_bars": 6,
+          "cost_bps_per_side": 15.0
+        },
+        "coverage": {
+          "total_bars": 9000,
+          "split_index": 6300,
+          "holdout_bars": 2700,
+          "start": "2025-09-21T00:00:00+00:00",
+          "end": "2026-12-14T20:00:00+00:00",
+          "valid_windows": 2700,
+          "eligible_windows": 2692,
+          "two_sided_excluded": 1
+        },
+        "baseline": {
+          "mean_win": 0.018223219564353264,
+          "mean_loss": -0.02010696368731805,
+          "expectancy": -0.006930963194556036,
+          "profit_factor": 0.4747358234053437,
+          "net": -0.507151493627543,
+          "max_drawdown": -0.556518716551156,
+          "sharpe": -2.3322884331435443,
+          "trade_count": 96,
+          "win_rate": 0.34375,
+          "exposed_bars": 576,
+          "signal_count": 150,
+          "skipped_overlap": 53,
+          "skipped_incomplete": 1
+        },
+        "confirmed": {
+          "mean_win": 0.02167293587241663,
+          "mean_loss": -0.02042234047438963,
+          "expectancy": -0.006390581692120877,
+          "profit_factor": 0.530618317219696,
+          "net": -0.36585306845567644,
+          "max_drawdown": -0.43107822916004157,
+          "sharpe": -1.7681554218379967,
+          "trade_count": 66,
+          "win_rate": 0.3333333333333333,
+          "exposed_bars": 396,
+          "signal_count": 83,
+          "skipped_overlap": 16,
+          "skipped_incomplete": 1
+        },
+        "passive": {
+          "mean_win": null,
+          "mean_loss": -0.6058014962143958,
+          "expectancy": -0.6058014962143958,
+          "profit_factor": 0.0,
+          "net": -0.6058014962143952,
+          "max_drawdown": -0.6629792120790858,
+          "sharpe": -1.4387539723188358,
+          "trade_count": 1,
+          "win_rate": 0.0,
+          "exposed_bars": 2700
+        },
+        "cash": {
+          "mean_win": null,
+          "mean_loss": null,
+          "expectancy": null,
+          "profit_factor": null,
+          "net": 0.0,
+          "max_drawdown": 0.0,
+          "sharpe": null,
+          "trade_count": 0,
+          "win_rate": null,
+          "exposed_bars": 0
+        },
+        "uncertainty": {
+          "method": "paired circular block bootstrap",
+          "block_bars": 12,
+          "seed": 42,
+          "draws": 2000,
+          "net_delta": 0.14129842517186653,
+          "ci95": [
+            -0.034993514328133635,
+            0.34337696512933397
+          ]
+        }
+      },
+      "stress": {
+        "settings": {
+          "interval": "4h",
+          "lookback": 20,
+          "holdout_fraction": 0.3,
+          "relative_volume_min": 1.5,
+          "extra_latency_bars": 1,
+          "holding_bars": 6,
+          "cost_bps_per_side": 30.0
+        },
+        "coverage": {
+          "total_bars": 9000,
+          "split_index": 6300,
+          "holdout_bars": 2700,
+          "start": "2025-09-21T00:00:00+00:00",
+          "end": "2026-12-14T20:00:00+00:00",
+          "valid_windows": 2700,
+          "eligible_windows": 2692,
+          "two_sided_excluded": 1
+        },
+        "baseline": {
+          "mean_win": 0.01625412574510437,
+          "mean_loss": -0.022391826920053176,
+          "expectancy": -0.009912404705262718,
+          "profit_factor": 0.3461963014776361,
+          "net": -0.6307210494994544,
+          "max_drawdown": -0.6643408406438314,
+          "sharpe": -3.293632067263604,
+          "trade_count": 96,
+          "win_rate": 0.3229166666666667,
+          "exposed_bars": 576,
+          "signal_count": 150,
+          "skipped_overlap": 53,
+          "skipped_incomplete": 1
+        },
+        "confirmed": {
+          "mean_win": 0.018605618305881366,
+          "mean_loss": -0.023363277497726435,
+          "expectancy": -0.009373645563190501,
+          "profit_factor": 0.39818082689151696,
+          "net": -0.4799972298364362,
+          "max_drawdown": -0.5292549300700498,
+          "sharpe": -2.5549292299649076,
+          "trade_count": 66,
+          "win_rate": 0.3333333333333333,
+          "exposed_bars": 396,
+          "signal_count": 83,
+          "skipped_overlap": 16,
+          "skipped_incomplete": 1
+        },
+        "passive": {
+          "mean_win": null,
+          "mean_loss": -0.6069849786703846,
+          "expectancy": -0.6069849786703846,
+          "profit_factor": 0.0,
+          "net": -0.6069849786703845,
+          "max_drawdown": -0.6629792120790863,
+          "sharpe": -1.4438378716110527,
+          "trade_count": 1,
+          "win_rate": 0.0,
+          "exposed_bars": 2700
+        },
+        "cash": {
+          "mean_win": null,
+          "mean_loss": null,
+          "expectancy": null,
+          "profit_factor": null,
+          "net": 0.0,
+          "max_drawdown": 0.0,
+          "sharpe": null,
+          "trade_count": 0,
+          "win_rate": null,
+          "exposed_bars": 0
+        },
+        "uncertainty": {
+          "method": "paired circular block bootstrap",
+          "block_bars": 12,
+          "seed": 42,
+          "draws": 2000,
+          "net_delta": 0.15072381966301818,
+          "ci95": [
+            0.008819702969644181,
+            0.3229544123634095
+          ]
+        }
+      }
+    },
+    "ETH": {
+      "sha256": "648d1fd60f8e55765471fb8bd653c2f3da4c288e5dabd3c7a2e7d4f93b515078",
+      "start": "2022-11-06 00:00:00+00:00",
+      "end_open": "2026-12-14 20:00:00+00:00",
+      "normal": {
+        "settings": {
+          "interval": "4h",
+          "lookback": 20,
+          "holdout_fraction": 0.3,
+          "relative_volume_min": 1.5,
+          "extra_latency_bars": 1,
+          "holding_bars": 6,
+          "cost_bps_per_side": 15.0
+        },
+        "coverage": {
+          "total_bars": 9000,
+          "split_index": 6300,
+          "holdout_bars": 2700,
+          "start": "2025-09-21T00:00:00+00:00",
+          "end": "2026-12-14T20:00:00+00:00",
+          "valid_windows": 2700,
+          "eligible_windows": 2692,
+          "two_sided_excluded": 0
+        },
+        "baseline": {
+          "mean_win": 0.019882564651134128,
+          "mean_loss": -0.028681346587213916,
+          "expectancy": -0.0072900999703225155,
+          "profit_factor": 0.5457286218777203,
+          "net": -0.4875623638929131,
+          "max_drawdown": -0.5071562606902402,
+          "sharpe": -1.6520374258834052,
+          "trade_count": 84,
+          "win_rate": 0.44047619047619047,
+          "exposed_bars": 504,
+          "signal_count": 129,
+          "skipped_overlap": 45,
+          "skipped_incomplete": 0
+        },
+        "confirmed": {
+          "mean_win": 0.02211460756557421,
+          "mean_loss": -0.028834572070996153,
+          "expectancy": -0.003791754961495466,
+          "profit_factor": 0.7413827376185693,
+          "net": -0.2341594937516096,
+          "max_drawdown": -0.3456846579368634,
+          "sharpe": -0.7389986067926023,
+          "trade_count": 59,
+          "win_rate": 0.4915254237288136,
+          "exposed_bars": 354,
+          "signal_count": 72,
+          "skipped_overlap": 13,
+          "skipped_incomplete": 0
+        },
+        "passive": {
+          "mean_win": null,
+          "mean_loss": -0.6918921894759631,
+          "expectancy": -0.6918921894759631,
+          "profit_factor": 0.0,
+          "net": -0.6918921894759629,
+          "max_drawdown": -0.7272573275004128,
+          "sharpe": -1.2561921426002256,
+          "trade_count": 1,
+          "win_rate": 0.0,
+          "exposed_bars": 2700
+        },
+        "cash": {
+          "mean_win": null,
+          "mean_loss": null,
+          "expectancy": null,
+          "profit_factor": null,
+          "net": 0.0,
+          "max_drawdown": 0.0,
+          "sharpe": null,
+          "trade_count": 0,
+          "win_rate": null,
+          "exposed_bars": 0
+        },
+        "uncertainty": {
+          "method": "paired circular block bootstrap",
+          "block_bars": 12,
+          "seed": 42,
+          "draws": 2000,
+          "net_delta": 0.25340287014130347,
+          "ci95": [
+            0.051706373575432125,
+            0.5093607260973325
+          ]
+        }
+      },
+      "stress": {
+        "settings": {
+          "interval": "4h",
+          "lookback": 20,
+          "holdout_fraction": 0.3,
+          "relative_volume_min": 1.5,
+          "extra_latency_bars": 1,
+          "holding_bars": 6,
+          "cost_bps_per_side": 30.0
+        },
+        "coverage": {
+          "total_bars": 9000,
+          "split_index": 6300,
+          "holdout_bars": 2700,
+          "start": "2025-09-21T00:00:00+00:00",
+          "end": "2026-12-14T20:00:00+00:00",
+          "valid_windows": 2700,
+          "eligible_windows": 2692,
+          "two_sided_excluded": 0
+        },
+        "baseline": {
+          "mean_win": 0.020463412883672576,
+          "mean_loss": -0.028246881385964356,
+          "expectancy": -0.010270463262645966,
+          "profit_factor": 0.42373407041835187,
+          "net": -0.6019368377688782,
+          "max_drawdown": -0.6119422049495908,
+          "sharpe": -2.314228016392422,
+          "trade_count": 84,
+          "win_rate": 0.36904761904761907,
+          "exposed_bars": 504,
+          "signal_count": 129,
+          "skipped_overlap": 45,
+          "skipped_incomplete": 0
+        },
+        "confirmed": {
+          "mean_win": 0.02333556472124146,
+          "mean_loss": -0.027435091478740733,
+          "expectancy": -0.006782621160103908,
+          "profit_factor": 0.5832504734662558,
+          "net": -0.35865037170515945,
+          "max_drawdown": -0.39673251280049393,
+          "sharpe": -1.303795485083399,
+          "trade_count": 59,
+          "win_rate": 0.4067796610169492,
+          "exposed_bars": 354,
+          "signal_count": 72,
+          "skipped_overlap": 13,
+          "skipped_incomplete": 0
+        },
+        "passive": {
+          "mean_win": null,
+          "mean_loss": -0.6928172061485445,
+          "expectancy": -0.6928172061485445,
+          "profit_factor": 0.0,
+          "net": -0.6928172061485454,
+          "max_drawdown": -0.7272573275004135,
+          "sharpe": -1.25990010381115,
+          "trade_count": 1,
+          "win_rate": 0.0,
+          "exposed_bars": 2700
+        },
+        "cash": {
+          "mean_win": null,
+          "mean_loss": null,
+          "expectancy": null,
+          "profit_factor": null,
+          "net": 0.0,
+          "max_drawdown": 0.0,
+          "sharpe": null,
+          "trade_count": 0,
+          "win_rate": null,
+          "exposed_bars": 0
+        },
+        "uncertainty": {
+          "method": "paired circular block bootstrap",
+          "block_bars": 12,
+          "seed": 42,
+          "draws": 2000,
+          "net_delta": 0.24328646606371873,
+          "ci95": [
+            0.0764645334815699,
+            0.46979078812725306
+          ]
+        }
+      }
+    }
+  }
+}

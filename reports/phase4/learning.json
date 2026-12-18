@@ -1,0 +1,67 @@
+{
+  "BTC": {
+    "sha256": "b6161a4be94a4c24efe0c8c2ea591b5accdc76492f3a48c7bbad1f0eec9c8b64",
+    "status": "research_only",
+    "train_n": 200,
+    "train_required": 200,
+    "test_n": 100,
+    "test_required": 100,
+    "changes": {
+      "trend": 0.9
+    },
+    "promotion_allowed": false,
+    "fingerprint": "9f92cf453e36c7d268e81d250a5a4f5b6f16b861a6897824d533a57bad3fc804",
+    "cutoff": 6299,
+    "paired": {
+      "skipped_correct": 1,
+      "skipped_wrong": 1,
+      "added": 1,
+      "reversed": 0
+    },
+    "baseline": {
+      "loss": 1.151239742467133,
+      "calls": 81,
+      "correct": 41,
+      "accuracy": 0.5061728395061729
+    },
+    "candidate": {
+      "loss": 1.1456095707372325,
+      "calls": 80,
+      "correct": 41,
+      "accuracy": 0.5125
+    }
+  },
+  "ETH": {
+    "sha256": "648d1fd60f8e55765471fb8bd653c2f3da4c288e5dabd3c7a2e7d4f93b515078",
+    "status": "research_only",
+    "train_n": 200,
+    "train_required": 200,
+    "test_n": 100,
+    "test_required": 100,
+    "changes": {
+      "trend": 0.9,
+      "structure": 0.9
+    },
+    "promotion_allowed": false,
+    "fingerprint": "286f2d0661db77bbff307581fc24c3a09146805f19beb999389ffb2669b53291",
+    "cutoff": 6299,
+    "paired": {
+      "skipped_correct": 0,
+      "skipped_wrong": 1,
+      "added": 0,
+      "reversed": 0
+    },
+    "baseline": {
+      "loss": 1.1574757928543231,
+      "calls": 71,
+      "correct": 33,
+      "accuracy": 0.4647887323943662
+    },
+    "candidate": {
+      "loss": 1.152638200903966,
+      "calls": 70,
+      "correct": 33,
+      "accuracy": 0.4714285714285714
+    }
+  }
+}

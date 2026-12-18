@@ -33,7 +33,10 @@ def main():
     for symbol, asset, tf in jobs:
         df = None
         for count in (5000, 3000, 2000, 1000, 500):
-            df = D._cache_get(f'{asset}:{symbol}:{tf}:{count}', 1e12)
+            key = f'{asset}:{symbol}:{tf}:{count}'
+            df = D._cache_get('checked-v1:' + key, 1e12)
+            if df is None:
+                df = D._cache_get(key, 1e12)
             if df is not None: break
         if df is None or len(df) < 900:
             errors.append({'symbol':symbol,'asset':asset,'tf':tf,'reason':'No cached real history with at least 900 bars'})

@@ -31,7 +31,7 @@ async function init() {
     $('password').autocomplete = 'new-password';
     $('submit').textContent = 'Create admin account';
   } else if (mode === 'accept') {
-    const info = token ? await fetch(`/api/auth/invite_info?token=${encodeURIComponent(token)}`).then(r => r.json()) : { valid: false };
+    const info = token ? await post('/api/auth/invite_info', {token}) : { valid: false };
     if (!info.valid) {
       $('title').textContent = 'Link not valid';
       $('intro').textContent = 'This link is invalid, already used, revoked or expired. Ask the admin for a new one.';

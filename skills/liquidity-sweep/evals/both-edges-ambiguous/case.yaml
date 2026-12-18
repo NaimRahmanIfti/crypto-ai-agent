@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: both-edges-ambiguous
+expected_outcome: |
+  Evidence-grounded assessment of the supplied synthetic closed-candle snapshot; reject invalid or ambiguous confirmation.
+  Expected implementation fields: {"status": "WAIT", "direction": null, "relative_volume": 2.5}
+context:
+  scaffold_script: place-files.sh

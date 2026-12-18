@@ -1,0 +1,50 @@
+name: quant-pilot
+x-base: &base
+  image: ${QUANT_IMAGE:-quant-pilot:local}
+  init: true
+  read_only: true
+  user: "10001:10001"
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:rw,nosuid,nodev,size=128m"]
+  pids_limit: 160
+  logging:
+    driver: local
+    options: {max-size: "10m", max-file: "3"}
+services:
+  web:
+    <<: *base
+    build: .
+    ports: ["127.0.0.1:${QUANT_PORT:-8000}:8000"]
+    volumes: ["state:/data", "cache:/cache", "forward:/forward"]
+    environment:
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost}
+      QUANT_PUBLIC_ORIGIN: "${QUANT_PUBLIC_ORIGIN:-}"
+      QUANT_PRIVATE_EXPORTS: "${QUANT_PRIVATE_EXPORTS:-0}"
+      SECURE_COOKIES: "${SECURE_COOKIES:-0}"
+      QUANT_PAPER_AUTOSTART: "0"
+      QUANT_STREAMS: "${QUANT_STREAMS:-0}"
+  collector:
+    <<: *base
+    profiles: [forward]
+    command: ["python", "scripts/collect_forward.py", "--watch"]
+    volumes: ["forward:/forward"]
+    healthcheck:
+      test: ["CMD", "python", "scripts/collect_forward.py", "--health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+  maintenance:
+    <<: *base
+    profiles: [tools]
+    restart: "no"
+    network_mode: none
+    volumes: ["state:/data", "forward:/forward", "vault:/vault", "cache:/cache"]
+    healthcheck: {disable: true}
+    command: ["python", "scripts/workspace_backup.py", "--help"]
+volumes:
+  state:
+  cache:
+  forward:
+  vault:

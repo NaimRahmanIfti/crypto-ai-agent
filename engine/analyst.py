@@ -159,6 +159,10 @@ def _scenarios(price, s, lv, a_d, plan, sup, resist) -> list[dict]:
     ]
 
 
+SWING_WEIGHTS = {"trend": 0.20, "momentum": 0.16, "structure": 0.14, "volume": 0.10, "relstr": 0.09, "news": 0.08,
+                  "pattern": 0.06, "meanrev": 0.04, "risk": 0.03, "macro": 0.06, "cregime": 0.06}
+
+
 def report(df: pd.DataFrame, bench: pd.DataFrame | None, plan: dict, ml: dict, p_up: float,
            asset_class: str, interval: str, bars_per_year: int, news: dict,
            macro: dict | None = None, cregime: dict | None = None, learned: dict | None = None) -> dict:
@@ -330,14 +334,12 @@ def report(df: pd.DataFrame, bench: pd.DataFrame | None, plan: dict, ml: dict, p
     weights = {
         "next": {"ml": 0.28, "meanrev": 0.20, "pattern": 0.12, "news": 0.13, "momentum": 0.1, "trend": 0.07, "volume": 0.05,
                  "macro": 0.03, "cregime": 0.02},
-        "swing": {"trend": 0.20, "momentum": 0.16, "structure": 0.14, "volume": 0.10, "relstr": 0.09, "news": 0.08,
-                  "pattern": 0.06, "meanrev": 0.04, "risk": 0.03, "macro": 0.06, "cregime": 0.06},
+        "swing": SWING_WEIGHTS,
         "long": {"trend": 0.27, "momentum": 0.23, "relstr": 0.12, "structure": 0.10, "risk": 0.06, "news": 0.04,
                  "macro": 0.12, "cregime": 0.08},
     }
 
-    # Self-learning: factors with a proven record (from the prediction journal) get
-    # more weight, factors that keep misleading get less. Neutral (1.0) until enough calls resolve.
+    # Production supplies no adaptive weights. Experiments run separately.
     learned = learned or {}
     weights = {h: {k: wt * learned.get(k, 1.0) for k, wt in w.items()} for h, w in weights.items()}
 

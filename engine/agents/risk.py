@@ -84,13 +84,23 @@ class ReplayAgent(Agent):
                 vol = close.pct_change().rolling(20).std()
                 trend = 'uptrend' if close.iloc[-1] > ema * 1.01 else 'downtrend' if close.iloc[-1] < ema * .99 else 'range'
                 s.context['regime'] = trend + ('/high-vol' if vol.iloc[-1] > vol.iloc[:-1].quantile(.8) else '/normal-vol')
+                from ..risk_limits import snapshot
+                s.context['risk_snapshot'] = snapshot(close, tf, HORIZON[tf])
                 rets = np.diff(np.log(df["close"].values))[-500:]
                 side = 1 if s.side == "LONG" else -1
                 res = replay(rets, s.get("entry"), s.get("stop"), s.get("target_1"), side, HORIZON.get(tf, 10))
             except Exception as e:
+                s.context["replay_failed"] = True
                 s.note(self.name, f"Replay unavailable ({type(e).__name__}).")
                 s.touched(self.name)
                 continue
+            if s.asset == "crypto" and tf == "4h":
+                from ..strategy_selection import support
+                try:
+                    res["selection"] = support(df, s.get("entry"), s.get("stop"),
+                                               s.get("target_1"), side, HORIZON[tf])
+                except (KeyError, ValueError):
+                    s.note(self.name, "Insufficient valid candle paths. Selection unscored.")
             s.context["replay"] = res
             s.set("expected_r", res["expected_r"], f"10,000 bootstrap replays of the last {len(rets)} {tf} bars")
             s.set("p_target", res["p_target"], "share of replays that hit target 1 before the stop")
@@ -129,6 +139,10 @@ class SizingAgent(Agent):
                 "position cap": R["budget"] * R["max_position_pct"] / 100 / entry,
                 "cash after buffer": max(0.0, R["budget"] * (1 - R["cash_buffer_pct"] / 100) - open_value) / entry,
             }
+            profile = s.context.get('risk_snapshot')
+            if profile:
+                limits["horizon volatility"] = (R['budget'] * R['max_horizon_vol_pct'] / 100
+                                                / (entry * profile['horizon_vol']))
             decider = min(limits, key=limits.get)
             qty = limits[decider]
             qty = math.floor(qty) if whole else math.floor(qty * 1e4) / 1e4
@@ -184,7 +198,8 @@ class GateAgent(Agent):
     job = "Check every signal against the pre-trade checklist before it reaches you: GO, NO_GO or REVIEW_REQUIRED."
     skills = ("pre-trade-discipline-gate",)
 
-    def __init__(self, memory=None, quote_fn=None, paper=None):
+    def __init__(self, memory=None, quote_fn=None, paper=None, *, storage=state_path):
+        self.storage = storage
         self.memory = memory
         self.paper = paper
         self.quote_fn = quote_fn or (lambda sym, asset: D.quote(D.Instrument(sym, asset, "1d")))
@@ -293,21 +308,36 @@ class GateAgent(Agent):
             blocks.append(f"Circuit breaker {cb}: {cb_note}.")
         # Bot-specific additions (not in the skill's rule list), labelled as such:
         er = s.get("expected_r")
-        if er is None or not math.isfinite(er):
+        if er is None or not math.isfinite(er) or s.context.get("replay_failed"):
             reviews.append('[bot rule] Expected return is unavailable; no automatic account entry.')
         if s.context.get("earnings_inside_trade"):
             reviews.append(f"[bot rule] Earnings on {s.context['earnings_inside_trade']['date']} falls inside the trade: a gap can jump the stop.")
         if s.context.get("audit_failures"):
             reviews.append("[bot rule] Audit: " + "; ".join(s.context["audit_failures"]))
         if s.setup != "pair_spread" and s.get("entry") and s.get("stop") is not None:
-            from ..costs import assumptions, side_rate
-            cost_r = 2 * side_rate(s.context.get("cost_assumptions") or assumptions(s.asset, R)) * s.get("entry") / (abs(s.get("entry") - s.get("stop")) or 1e-12)
+            from ..costs import assumptions, entry_cost_r, signal_horizon
+            if s.get('entry') == s.get('stop') or s.get('target_1') is None:
+                return dict(decision='NO_GO', reasons=blocks, checklist_answers=ans)
+            cost_r = entry_cost_r(s.context.get("cost_assumptions") or assumptions(s.asset, R),
+                                  s.get('entry'), s.get('stop'), s.get('target_1'), s.side,
+                                  signal_horizon(s), R['entry_cost_multiplier'])
             s.context["cost_r"] = round(cost_r, 2)
             if er is not None and math.isfinite(er):
                 net_er = er - cost_r
-                s.set('expected_net_r', net_er, 'gross bootstrap R minus estimated round-trip costs in price-risk units')
+                s.set('expected_net_r', net_er, 'gross bootstrap R minus stressed execution and holding costs')
                 if net_er <= R['min_replay_edge']:
                     blocks.append(f'[bot rule] Expected return after costs is {net_er:+.2f}R: no edge after costs.')
+            profile = (s.context.get("replay") or {}).get("selection")
+            if s.asset == "crypto" and s.timeframe == "4h" and profile:
+                from ..strategy_selection import supported
+                # Tag both cohorts before entry. Never override the existing shadow-only rule.
+                floor = R["min_replay_edge"]
+                choice = ("outside_control" if er is None or not math.isfinite(er) or er <= cost_r + floor
+                          else "keep" if supported(profile, cost_r, floor) else "skip")
+                profile.update(choice=choice, stressed_cost_r=cost_r, floor_r=floor)
+                s.note(self.name, f"4h shadow study ({choice}). After stressed costs, older paths "
+                       f"{profile['older_gross_r']-cost_r:+.2f}R and recent paths "
+                       f"{profile['recent_gross_r']-cost_r:+.2f}R. No account entry.")
             if cost_r > 0.5:
                 reviews.append(f"[bot rule] Fees and slippage would cost about {cost_r:.1f}R of this trade "
                                "(the stop is too close for the trading costs).")
@@ -326,6 +356,12 @@ class GateAgent(Agent):
                            'passes a separate frozen-policy forward test; sample t-statistics cannot graduate it.')
         if s.setup == 'pair_spread':
             reviews.append('Pairs remain shadow research: borrow, synchronized marks and outage recovery are not modelled.')
+        if self.paper and not blocks and not reviews:
+            refusal = self.paper.portfolio_refusal(
+                s.symbol, s.asset, s.side, s.get('position_value') or 0,
+                profile=s.context.get('risk_snapshot'), risk=planned)
+            if refusal:
+                blocks.append(refusal)
         decision = "NO_GO" if blocks else "REVIEW_REQUIRED" if reviews else "GO"
         return {"decision": decision, "reasons": blocks + reviews or ["All checklist items and upstream gates passed."],
                 "checklist_answers": ans, "exposure": exp_note, "circuit_breaker": cb_note, "live": live_note}
@@ -333,7 +369,7 @@ class GateAgent(Agent):
     def run(self, signals: list[Signal]) -> list[Signal]:
         R = load_rules()
         now = datetime.now(timezone.utc)
-        path = state_path("journal", "pre-trade-discipline", f"{now:%Y-%m-%d}.jsonl")
+        path = self.storage("journal", "pre-trade-discipline", f"{now:%Y-%m-%d}.jsonl")
         with open(path, "a") as f:
             for s in signals:
                 g = self.check(s, R)

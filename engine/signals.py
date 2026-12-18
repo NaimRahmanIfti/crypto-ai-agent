@@ -12,16 +12,22 @@ import pandas as pd
 from .features import atr
 
 
+def regime_history(df: pd.DataFrame) -> pd.DataFrame:
+    """Label at the close using only information through that bar."""
+    c = df.close
+    fast = c.ewm(span=50, adjust=False).mean()
+    slow = c.ewm(span=200, adjust=False).mean()
+    vol = np.log(c).diff().rolling(20).std()
+    rank = vol.rolling(500, min_periods=100).rank(pct=True)
+    trend = np.select([(c > fast) & (fast > slow), (c < fast) & (fast < slow)],
+                      ["uptrend", "downtrend"], default="range")
+    level = np.select([rank.isna(), rank > .75, rank < .25],
+                      ["unknown", "high", "low"], default="normal")
+    return pd.DataFrame(dict(trend=trend, vol_percentile=rank, volatility=level), index=df.index)
+
+
 def regime(df: pd.DataFrame) -> dict:
-    c = df["close"]
-    r = np.log(c).diff()
-    ema50, ema200 = c.ewm(span=50, adjust=False).mean(), c.ewm(span=200, adjust=False).mean()
-    vol = r.rolling(20).std()
-    vol_pct = float(vol.rolling(500, min_periods=100).rank(pct=True).iloc[-1])
-    trend = "uptrend" if c.iloc[-1] > ema50.iloc[-1] > ema200.iloc[-1] else \
-            "downtrend" if c.iloc[-1] < ema50.iloc[-1] < ema200.iloc[-1] else "range"
-    return {"trend": trend, "vol_percentile": vol_pct,
-            "volatility": "high" if vol_pct > 0.75 else "low" if vol_pct < 0.25 else "normal"}
+    return regime_history(df).iloc[-1].to_dict()
 
 
 def trade_plan(df: pd.DataFrame, p_up: float, trend: float, quality: dict, target_vol: float,

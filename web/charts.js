@@ -13,7 +13,7 @@ const fmt = v => Math.abs(v) >= 1000 ? v.toLocaleString(undefined, { maximumFrac
 const ema = (xs, n) => { const k = 2 / (n + 1); let e = xs[0]; return xs.map(x => (e = x * k + e * (1 - k))); };
 
 // Stateful interaction is isolated from the smaller diagnostic charts.
-export { candleChart } from './chart-tools.js?v=1';
+export { candleChart } from './chart-tools.js?v=2';
 
 export function equityChart(canvas, eq) {
   const { ctx, w, h } = setup(canvas);

@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: missing-volume-not-zero
+expected_outcome: |
+  Evidence-grounded assessment of the supplied synthetic closed-candle snapshot; reject invalid or ambiguous confirmation.
+  Expected implementation fields: {"status": "WAIT", "relative_volume": null, "direction": null}
+context:
+  scaffold_script: place-files.sh

@@ -8,6 +8,12 @@ Responses are cached on disk so repeated evaluations don't hammer the APIs.
 from __future__ import annotations
 
 import hashlib
+from email.utils import parsedate_to_datetime
+from urllib.parse import urlsplit
+import tempfile
+import pickle
+from weakref import WeakValueDictionary
+from collections import OrderedDict
 import json
 import os
 import threading
@@ -73,13 +79,24 @@ class Instrument:
 def _cache_get(key: str, max_age: float):
     path = os.path.join(CACHE_DIR, hashlib.sha1(key.encode()).hexdigest() + ".pkl")
     if os.path.exists(path) and time.time() - os.path.getmtime(path) < max_age:
-        return pd.read_pickle(path)
+        try:
+            return pd.read_pickle(path)
+        except (OSError, EOFError, ValueError, ImportError, pickle.UnpicklingError):
+            return None
     return None
 
 
 def _cache_put(key: str, df: pd.DataFrame):
     os.makedirs(CACHE_DIR, exist_ok=True)
-    df.to_pickle(os.path.join(CACHE_DIR, hashlib.sha1(key.encode()).hexdigest() + ".pkl"))
+    target = os.path.join(CACHE_DIR, hashlib.sha1(key.encode()).hexdigest() + ".pkl")
+    with tempfile.NamedTemporaryFile(dir=CACHE_DIR, delete=False) as f:
+        try:
+            df.to_pickle(f)
+            f.flush()
+            os.replace(f.name, target)
+        finally:
+            if os.path.exists(f.name):
+                os.unlink(f.name)
 
 
 def net_error(url: str, e: Exception) -> DataError:
@@ -93,9 +110,56 @@ def net_error(url: str, e: Exception) -> DataError:
     return DataError(f"{host} unreachable ({type(e).__name__}).")
 
 
+_provider_lock = threading.Lock()
+_cooldowns = {}
+_inflight = {}
+_provider_counts = dict(attempts=0, rate_limited=0, deferred=0)
+
+
+def provider_status():
+    with _provider_lock:
+        now = time.monotonic()
+        return dict(_provider_counts, active=sum(_inflight.values()),
+                    cooling=sum(until > now for until in _cooldowns.values()))
+
+
+def _retry_delay(header):
+    try:
+        seconds = int(header)
+    except (ValueError, TypeError):
+        try:
+            seconds = parsedate_to_datetime(header).timestamp() - time.time()
+        except (TypeError, ValueError, OverflowError, AttributeError, OSError):
+            seconds = 60
+    return max(1, min(seconds, 86400))
+
+
+def _provider_get(url, **kwargs):
+    # Coordinate requests across symbols on the same upstream host.
+    host = urlsplit(url).hostname
+    with _provider_lock:
+        if _cooldowns.get(host, 0) > time.monotonic() or _inflight.get(host, 0) >= 4:
+            _provider_counts['deferred'] += 1
+            raise DataError(f'{host} busy or rate limited, retry later')
+        _inflight[host] = _inflight.get(host, 0) + 1
+        _provider_counts['attempts'] += 1
+    try:
+        response = requests.get(url, **kwargs)
+        if response.status_code == 429 or (response.status_code == 503 and 'Retry-After' in response.headers):
+            delay = _retry_delay(response.headers.get('Retry-After'))
+            with _provider_lock:
+                _provider_counts['rate_limited'] += 1
+                _cooldowns[host] = max(_cooldowns.get(host, 0), time.monotonic() + delay)
+            raise DataError(f'{host} HTTP {response.status_code}, cooling down')
+        return response
+    finally:
+        with _provider_lock:
+            _inflight[host] -= 1
+
+
 def _get(url: str, params: dict | None = None, timeout: float = 15):
     try:
-        r = requests.get(url, params=params, headers=UA, timeout=timeout)
+        r = _provider_get(url, params=params, headers=UA, timeout=timeout)
     except requests.RequestException as e:
         raise net_error(url, e) from None
     if r.status_code != 200:
@@ -108,7 +172,12 @@ def _get(url: str, params: dict | None = None, timeout: float = 15):
 
 def _finish(df: pd.DataFrame) -> pd.DataFrame:
     df = df[COLS].astype(float)
-    df = df[~df.index.duplicated(keep="last")].sort_index()
+    duplicates = df.index.duplicated(keep=False)
+    if duplicates.any():
+        if (df[duplicates].groupby(level=0).nunique(dropna=False) > 1).any().any():
+            raise DataError("Conflicting candles at the same timestamp")
+        df = df[~df.index.duplicated()]
+    df = df.sort_index()
     valid = (np.isfinite(df).all(axis=1) & (df[['open','high','low','close']] > 0).all(axis=1)
              & (df['volume'] >= 0) & (df['high'] >= df[['open','close','low']].max(axis=1))
              & (df['low'] <= df[['open','close','high']].min(axis=1)))
@@ -145,7 +214,7 @@ def _binance(symbol: str, interval: str, bars: int) -> pd.DataFrame:
             df.index = pd.to_datetime(df.pop("t"), unit="ms", utc=True)
             # Drop the still-forming candle so features never see a partial bar.
             now_ms = time.time() * 1000
-            closed = df.index.astype("int64") // 10**6 + _INTERVAL_MS[interval] <= now_ms
+            closed = df.index.as_unit("ms").asi8 + _INTERVAL_MS[interval] <= now_ms
             return _finish(df[closed]).iloc[-bars:]
         except Exception as e:  # try the next mirror
             last_err = e
@@ -189,6 +258,8 @@ def _kraken(symbol: str, interval: str, bars: int) -> pd.DataFrame:
 
 
 def _resample(df: pd.DataFrame, rule: str) -> pd.DataFrame:
+    if len(df) < 2:
+        return df.iloc[:0]
     out = df.resample(rule, label="left", closed="left").agg(
         {"open": "first", "high": "max", "low": "min", "close": "last", "volume": "sum"}).dropna()
     # Drop a final bucket that isn't complete yet (e.g. a 3m candle built from only 2 one-minute bars):
@@ -318,11 +389,11 @@ def freshness(asset: str, interval: str, bar_ts: float, now: float | None = None
         from .sessions import bar_close, latest_close
         closed = bar_close(asset, interval, bar_ts)
         missing = latest_close(interval, now) - closed
-        return {'age_seconds': int(max(0, now - closed)), 'fresh': -120 <= now - closed and missing <= 120,
+        return {'age_seconds': int(max(0, now - closed)), 'fresh': 0 <= now - closed and missing == 0,
                 'missing_bars': int(max(0, missing) // bar)}
     from .sessions import bar_close
     age = now - bar_close(asset, interval, bar_ts)
-    allowance = bar + 120 if asset == "crypto" else max(bar + 120, 3 * 86400 + 3600)
+    allowance = bar
     return {"age_seconds": int(max(0, age)), "fresh": bool(0 <= age < allowance),
             "missing_bars": int(max(0, age - (allowance - bar)) // bar) if age >= allowance else 0}
 
@@ -338,7 +409,7 @@ def _nasdaq(symbol: str, interval: str, bars: int) -> pd.DataFrame:
     for cls in ("stocks", "etf"):
         url = f"https://api.nasdaq.com/api/quote/{symbol}/historical"
         try:
-            r = requests.get(url, headers=hdr, timeout=20,
+            r = _provider_get(url, headers=hdr, timeout=20,
                              params={"assetclass": cls, "fromdate": "2010-01-01", "todate": today, "limit": 9999})
         except requests.RequestException as e:
             raise net_error(url, e) from None
@@ -396,47 +467,60 @@ def load(inst: Instrument, bars: int = 5000, max_age: float = 240) -> tuple[pd.D
     """Return (ohlcv, provider_name). Tries providers in order, caches the result."""
     if DEMO:
         return _synthetic(inst, min(bars, 3000)), "SYNTHETIC-DEMO"
-    key = f"{inst.asset_class}:{inst.symbol}:{inst.interval}:{bars}"
+    from .bar_integrity import contiguous_history
+    key = f"checked-v1:{inst.asset_class}:{inst.symbol.upper()}:{inst.interval}:{bars}"
     with _load_glock:
         lock = _load_locks.setdefault(key, threading.Lock())
     with lock:  # concurrent requests for the same market share one download
-        cached = _cache_get(key, max_age)
+        cached = _cache_get(key, 7 * 86400)
         if cached is not None:
-            return cached, cached.attrs.get("provider", "cache")
+            if not freshness(inst.asset_class, inst.interval, cached.index[-1].timestamp())["fresh"]:
+                cached = None
+            elif time.time() - cached.attrs.get("fetched_at", 0) < max_age:
+                return cached, cached.attrs.get("provider", "cache")
         failed = _failures.get(key)
-        if failed and time.time() - failed[0] < 120:  # don't hammer a source that just refused us
+        if failed and time.time() - failed[0] < min(120, INTERVAL_SECONDS[inst.interval] / 4):  # don't hammer a source that just refused us
+            if cached is not None:
+                return cached, f"{cached.attrs['provider']} (cached)"
             raise DataError(failed[1])
         errors = []
         for name, fn in PROVIDERS[inst.asset_class]:
             try:
                 df = fn(inst.symbol.upper(), inst.interval, bars)
-                if len(df) < 300:
-                    raise DataError(f"only {len(df)} bars")
+                df = contiguous_history(df, inst, time.time())
+                df.attrs["fetched_at"] = time.time()
                 df.attrs["provider"] = name
                 _cache_put(key, df)
                 _failures.pop(key, None)
                 return df, name
             except Exception as e:
                 errors.append(f"{name}: {e}")
-        # Fall back to stale cache rather than failing outright.
-        stale = _cache_get(key, 7 * 86400)
-        if stale is not None:
-            return stale, f"{stale.attrs.get('provider', 'cache')} (cached)"
         msg = "; ".join(errors)
-        _failures[key] = (time.time(), msg)
+        with _load_glock:
+            _remember(_failures, key, (time.time(), msg))
+        if cached is not None and freshness(inst.asset_class, inst.interval, cached.index[-1].timestamp())["fresh"]:
+            return cached, f"{cached.attrs['provider']} (cached)"
         raise DataError(msg)
 
 
 _load_glock = threading.Lock()
-_load_locks: dict = {}
-_failures: dict = {}
+_load_locks = WeakValueDictionary()
+_failures = OrderedDict()
 
 
-_quote_flights = {}
+def _remember(cache, key, value):
+    cache[key] = value
+    cache.move_to_end(key)
+    if len(cache) > 2048:
+        cache.popitem(last=False)
+
+
+
+_quote_flights = WeakValueDictionary()
 _quote_guard = threading.Lock()
 _quote_slots = threading.BoundedSemaphore(4)
-_rest_quote_memo = {}
-_rest_quote_errors = {}
+_rest_quote_memo = OrderedDict()
+_rest_quote_errors = OrderedDict()
 
 
 def quote(inst: Instrument) -> dict:
@@ -452,7 +536,8 @@ def quote(inst: Instrument) -> dict:
     with lock:
         now = time.monotonic()
         hit = _rest_quote_memo.get(key)
-        if hit and now-hit[0] < (2 if inst.asset_class == 'crypto' else 10):
+        if (hit and now-hit[0] < (2 if inst.asset_class == 'crypto' else 10)
+                and quote_is_fresh(hit[1], inst.asset_class, QUOTE_AGE[inst.asset_class])):
             return dict(hit[1])
         error = _rest_quote_errors.get(key)
         if error and now-error[0] < 10:
@@ -460,14 +545,25 @@ def quote(inst: Instrument) -> dict:
         if not _quote_slots.acquire(timeout=2):
             raise DataError('Quote request budget busy; retry shortly')
         try:
-            q = _quote_rest(inst)
+            q = None
+            if inst.asset_class == "crypto" and HUB.needs_reconciliation(*key):
+                try:
+                    q = _coinbase_quote(inst.symbol)
+                except (requests.RequestException, DataError, ValueError, TypeError, KeyError):
+                    pass
+            q = q or _quote_rest(inst)
+            if not quote_is_fresh(q, inst.asset_class, QUOTE_AGE[inst.asset_class]):
+                raise DataError("No fresh, timestamped quote available")
+            q['fresh'] = True
             q['transport'] = 'rest'
             HUB.reconciled(inst.asset_class, inst.symbol, q)
-            _rest_quote_memo[key] = (time.monotonic(), q)
+            with _quote_guard:
+                _remember(_rest_quote_memo, key, (time.monotonic(), q))
             _rest_quote_errors.pop(key, None)
             return dict(q)
         except Exception as e:
-            _rest_quote_errors[key] = (time.monotonic(), str(e))
+            with _quote_guard:
+                _remember(_rest_quote_errors, key, (time.monotonic(), str(e)))
             raise
         finally:
             _quote_slots.release()
@@ -483,26 +579,33 @@ def _quote_rest(inst: Instrument) -> dict:
         for host in _BINANCE_HOSTS[:2]:
             try:
                 js = _get(f"{host}/api/v3/ticker/24hr", {"symbol": f"{inst.symbol}USDT"}, timeout=6)
-                return {"price": float(js["lastPrice"]), "change_pct": float(js["priceChangePercent"]),
+                q = {"price": float(js["lastPrice"]), "change_pct": float(js["priceChangePercent"]),
                         "volume": float(js["quoteVolume"]), "source": "binance", "market": "24/7",
                         'event_ts': js['closeTime'] / 1000, 'received_ts': time.time(),
                         "as_of": time.strftime("%H:%M:%S", time.localtime(js["closeTime"] / 1000))}
-            except Exception:
+                if quote_is_fresh(q, "crypto", QUOTE_AGE["crypto"]):
+                    return q
+            except (requests.RequestException, DataError, ValueError, TypeError, KeyError):
                 pass
-        js = _get(f"https://api.exchange.coinbase.com/products/{inst.symbol}-USD/ticker", timeout=6)
-        last = float(js['price'])
-        return {'price': last, 'change_pct': None, 'volume': float(js.get('volume', 0)) * last,
-                'source': 'coinbase', 'event_ts': pd.Timestamp(js['time']).timestamp(), 'received_ts': time.time(),
-                'bid': float(js['bid']), 'ask': float(js['ask'])}
-    hit = _quote_cache.get(inst.symbol)
-    if hit and time.time() - hit[0] < 10:
-        return hit[1]
-    q = _nasdaq_quote(inst.symbol)
-    _quote_cache[inst.symbol] = (time.time(), q)
+        return _coinbase_quote(inst.symbol)
+    return _nasdaq_quote(inst.symbol)
+
+
+QUOTE_AGE = {"crypto": 180, "stock": 1200}
+
+
+def _coinbase_quote(symbol):
+    js = _get(f"https://api.exchange.coinbase.com/products/{symbol}-USD/ticker", timeout=6)
+    event = pd.Timestamp(js['time'])
+    if event.tzinfo is None:
+        raise DataError("Coinbase timestamp lacks timezone")
+    last = float(js['price'])
+    q = {'price': last, 'change_pct': None, 'volume': float(js.get('volume', 0)) * last,
+         'source': 'coinbase', 'event_ts': event.timestamp(), 'received_ts': time.time(),
+         'as_of': event.isoformat(), 'bid': float(js['bid']), 'ask': float(js['ask'])}
+    if not quote_is_fresh(q, "crypto", QUOTE_AGE["crypto"]):
+        raise DataError("Coinbase quote stale or invalid")
     return q
-
-
-_quote_cache: dict = {}
 
 
 def _nasdaq_quote(symbol: str) -> dict:
@@ -512,17 +615,20 @@ def _nasdaq_quote(symbol: str) -> dict:
     num = lambda x: float(str(x).replace("$", "").replace(",", "").replace("%", "").replace("+", "") or "nan")
     for cls in ("stocks", "etf"):
         try:
-            r = requests.get(f"https://api.nasdaq.com/api/quote/{symbol}/info", params={"assetclass": cls},
+            r = _provider_get(f"https://api.nasdaq.com/api/quote/{symbol}/info", params={"assetclass": cls},
                              headers=hdr, timeout=6)
             d = (r.json() or {}).get("data") or {}
             p = d.get("primaryData") or {}
             if not p.get("lastSalePrice"):
                 continue
-            return {"price": num(p["lastSalePrice"]), "change_pct": num(p.get("percentageChange", "0")),
+            quote = {"price": num(p["lastSalePrice"]), "change_pct": num(p.get("percentageChange", "0")),
                     "volume": num(p.get("volume", "0")), "source": "nasdaq",
                     "as_of": p.get("lastTradeTimestamp", ""), "market": d.get("marketStatus", ""),
                     'event_ts': _nasdaq_timestamp(p.get('lastTradeTimestamp')), 'received_ts': time.time()}
-        except (requests.RequestException, ValueError):
+            if quote_is_fresh(quote, "stock", QUOTE_AGE["stock"]):
+                return quote
+            break
+        except (requests.RequestException, DataError, ValueError, TypeError):
             pass
     # Fallback: Yahoo 1-minute chart meta (cookie+crumb, throttled).
     js = _yahoo_get(f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}", {"range": "1d", "interval": "1m"}, timeout=6)
@@ -548,6 +654,13 @@ def quote_is_fresh(q: dict, asset: str, max_age: float, now: float | None = None
     """Receipt time is not exchange time. Unknown, future, stale and invalid quotes fail closed."""
     now = time.time() if now is None else now
     try:
+        if (q.get("reconcile_required") or q.get("disconnected") or q.get("stale")
+                or q.get("fresh") is False or q.get("verified") is False):
+            return False
+        if 'bid' in q or 'ask' in q:
+            bid, ask = float(q['bid']), float(q['ask'])
+            if not 0 < bid <= ask or not np.isfinite(ask):
+                return False
         age = now - float(q['event_ts'])
         return bool(np.isfinite(float(q['price'])) and float(q['price']) > 0 and -5 <= age <= max_age)
     except (KeyError, ValueError, TypeError):

@@ -1,0 +1,20 @@
+{
+  "created": 1797553820.784658,
+  "ids": [
+    "764ae7d9b263fae7619c797259dca1c3c7d1fe16b5208a74e2e02d3adbe32031",
+    "2d8ab2aec67189e75ea204c54cfcefc2fee2cfcc74fa9d1093c8c645983ed703",
+    "594e181e5933d08f023554d56505a91137b8a8f814f06c3ba2e13d38a70edd63",
+    "2bfefb777bf83500fc8d182b372f68fe91a4d9ef658a0d9313ae14fefeb98446"
+  ],
+  "first_slot": 2,
+  "slots": 300,
+  "seed": 9137,
+  "draws": 5000,
+  "method": "Within each symbol and trend/volatility regime shuffle the LONG flags among fully verified paired opportunities. Fixed and proposed each retain their own exact number of trades. Report after-cost mean per opportunity, paired difference and 95% day-block interval. Descriptive only.",
+  "cost_bps": [
+    15,
+    30
+  ],
+  "require_all_slots": true,
+  "automatic_promotion": false
+}

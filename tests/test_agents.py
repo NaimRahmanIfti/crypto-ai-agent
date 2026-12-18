@@ -218,7 +218,7 @@ class AuditAndPresentation(TempState):
 
     def test_alerts_ring_once(self):
         price = {"p": 100.0}
-        al = AlertsAgent(quote_fn=lambda *a: {"price": price["p"]})
+        al = AlertsAgent(quote_fn=lambda *a: {"price": price["p"], "event_ts": time.time()})
         s = sized()
         s.set("target_2", 115.0, "test")
         al.add_for(s)
@@ -259,9 +259,13 @@ class Endpoint(TempState):
         h = server.Handler.__new__(server.Handler)
         out = {}
         h._json = lambda obj, code=200: out.update(obj, code=code)
-        h.path, h.headers = "/api/agents", {"Host": "localhost:8000"}
+        from http.client import HTTPMessage
+        from unittest.mock import patch
+        h.path, h.headers = "/api/agents", HTTPMessage()
+        h.headers["Host"] = "localhost:8000"
         h._session = lambda: ({"id": 1, "role": "member"}, "csrf")   # signed in
-        h.do_GET()
+        with patch.object(server.auth, "desk_key", return_value="a"*32):
+            h.do_GET()
         self.assertEqual(out["code"], 200)
         self.assertEqual(len(out["roster"]), 22)   # 20 skill agents + the paper trader + the timeframe scanner
         self.assertEqual(out["rules"]["max_loss_per_trade"], 100)

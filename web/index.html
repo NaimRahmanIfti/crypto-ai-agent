@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 0l8 8-8 8-8-8z' fill='%238C7BFF'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css?v=15">
+  <link rel="stylesheet" href="styles.css?v=16">
 </head>
 <body class="booting">
   <canvas id="bg3d" aria-hidden="true"></canvas>
@@ -65,6 +65,7 @@
 
   <main class="grid" id="main">
     <!-- ============ Overview ============ -->
+
     <section class="card glass full welcome" data-view="overview">
       <div><span class="tag">PAPER RESEARCH · REAL ORDERS OFF</span>
       <h1>Read the market.<br>Build your trade plan.</h1>
@@ -79,7 +80,7 @@
         <div>
           <div class="sym" id="sym">Loading</div>
           <div class="price"><span id="price">—</span> <span id="chg" class="chg"></span></div>
-          <div class="live" id="live"></div><div class="feed-health" id="feedHealth" role="status"></div>
+          <div class="live" id="live"></div>
           <div class="meta" id="meta"></div>
         </div>
         <div class="gauge-wrap">
@@ -90,6 +91,11 @@
           <div class="gauge-label"><b id="pUp">—</b><small>exposure</small></div>
         </div>
       </div>
+      <details class="feed-health">
+        <summary>Feed status · <span id="feedHealth" role="status" aria-atomic="true">Checking streams…</span></summary>
+        <div id="feedSources"></div>
+        <div id="feedPolicy"></div>
+      </details>
       <div class="action" id="action">—</div>
       <p class="reason" id="reason"></p>
       <div class="levels" id="levels"></div>
@@ -105,6 +111,7 @@
         <button type="button" data-chart-action="ema20" aria-pressed="true">EMA 20</button>
         <button type="button" data-chart-action="ema50" aria-pressed="true">EMA 50</button>
         <button type="button" data-chart-action="volume" aria-pressed="true">Volume</button>
+        <button type="button" data-chart-action="evidence" aria-pressed="true">Sweep levels</button>
         <button type="button" data-chart-action="ruler" aria-pressed="false">Ruler</button>
         <button type="button" data-chart-action="clear">Clear drawing</button>
         <button type="button" data-chart-action="reset">Reset view</button>
@@ -113,6 +120,11 @@
       <canvas id="candles" tabindex="0" role="img" aria-label="Interactive closed-bar price, volume and model probability chart" aria-describedby="chartHelp chartStatus">Use the chart controls to zoom, pan, or toggle indicators. OHLCV details appear above the chart.</canvas>
       <p id="chartStatus" class="chart-status"></p>
       <p id="chartHelp" class="chart-help">Scroll or pinch to zoom · drag to pan · ruler: select two points. Keyboard: + / − zoom, arrows pan, Home resets, Esc clears drawing. Times are UTC.</p>
+    </section>
+    <section class="card glass full" data-view="overview" id="evidenceWorkspace">
+      <div class="card-h"><h3>Liquidity and volume review</h3><span class="tag">Research evidence · paper only</span></div>
+      <div id="liquidityEvidence" role="status">Choose an instrument to inspect closed-candle evidence.</div>
+      <details><summary>News evidence and limitations</summary><div id="evidenceNews"></div></details>
     </section>
 
     <section class="card glass full" id="desk" data-view="overview">
@@ -228,19 +240,22 @@
 
     <!-- ============ Track record ============ -->
     <section class="card glass full" id="learnCard" data-view="record">
-      <div class="card-h"><h3>Track record and learning</h3><span class="tag" id="learnTag">every call is checked</span></div>
+      <div class="card-h"><h3>Track record and learning</h3><span class="tag" id="learnTag">timing and data checks apply</span></div>
       <div class="seg news-tabs" id="learnScope" role="tablist">
         <button data-scope="rules" class="on">Since the signal fix</button><button data-scope="all">All calls</button>
       </div>
       <p class="lead" id="learnSummary"></p>
+      <h4>Controlled learning · research only</h4>
+      <p class="lead small" id="swingReview"></p>
       <div class="desk-grid">
         <div>
           <h4>Live hit rate by signal</h4><div class="bars" id="learnKinds"></div>
-          <h4>Biggest mistakes, and what the bot learned</h4><div class="factors" id="learnMisses"></div>
+          <h4>Largest missed moves</h4><div class="factors" id="learnMisses"></div>
         </div>
         <div>
           <h4>Probability calibration</h4><div class="kpis" id="learnCal"></div>
-          <h4>Which factors have actually worked</h4><div class="bars" id="learnSkill"></div>
+          <div id="confidenceAudit"></div>
+          <h4>Swing factor correlations across timeframes</h4><div class="bars" id="learnSkill"></div>
         </div>
       </div>
     </section>
@@ -289,47 +304,66 @@
 
     <!-- ============ Demo trades (paper trading) ============ -->
     <section class="card glass full" data-view="paper">
-      <div class="card-h"><h3>Demo account</h3><span class="tag" id="paperTag">paper money, real prices</span></div>
-      <p class="lead small" id="paperLead">The desk takes every GO idea as a demo trade in a $10,000 paper account, with the same risk rules as real money,
-        and manages it to its stop, target or time limit using real prices, fees and slippage. Ideas the gate blocked are traded too, in a
-        separate shadow book with no money, so you can see whether the gate is right. Nothing is ever sent to a broker.</p>
-      <div class="inline-form">
-        <label class="switch"><input type="checkbox" id="paperAuto"> Run the desk and take demo trades automatically</label>
-        <button type="button" id="paperCheck">Check open trades now</button>
+      <div class="card-h"><h3>Paper trading</h3><span class="tag">Simulation only · No real orders</span></div>
+      <p class="lead small" id="paperLead">All balances and trades are simulated. Fills and costs are estimates. These results cannot predict future profits.</p>
+      <p class="lead small" id="paperUsers">Each user has a separate paper account, shadow history and auto setting. Only results for the signed-in user appear here.</p>
+      <div id="scanReview" hidden>
+        <p role="alert">A scan stopped unexpectedly. Check open trades and history for partial entries. Acknowledging allows future scans without repeating this one.</p>
+        <button type="button" id="ackScan">I reviewed the trades. Clear pause</button>
       </div>
-      <div class="kpis kpis-wide" id="paperKpis"></div><div id="paperAudit"></div>
-      <canvas id="paperEquity" class="eqcanvas" aria-label="Demo account balance over time"></canvas>
+      <p id="paperTag" role="status">Checking scheduler…</p>
+      <div class="inline-form">
+        <label class="switch"><input type="checkbox" id="paperAuto" aria-describedby="paperTag paperUsers" disabled> Automatically scan for new paper trades</label>
+        <button type="button" id="paperCheck" aria-describedby="paperUsers">Check open trades now</button>
+      </div>
+    </section>
+
+    <section class="card glass full" data-view="paper">
+      <div class="card-h"><h3>Paper account</h3><span class="tag">Account only</span></div>
+      <p class="lead small">Only account trades affect this balance. Open positions are estimated separately.</p>
+      <div class="kpis kpis-wide" id="paperKpis"></div>
+      <div id="paperPortfolio"></div>
+      <canvas id="paperEquity" class="eqcanvas" role="img" aria-label="Simulated account equity over time" hidden></canvas>
+    </section>
+
+    <section class="card glass full" data-view="paper">
+      <div class="card-h"><h3>Closed trades by book</h3><span class="tag">Account vs shadow</span></div>
+      <p class="lead small">Shadow trades test ideas without a shared capital limit. Their hypothetical P&amp;L never changes the paper account balance. Do not add the two totals.</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Closed trades by book">
+        <table class="scan" id="paperAudit" aria-label="Closed trades by book"></table>
+      </div>
+      <p class="lead small" id="paperLimits"></p>
     </section>
 
     <section class="card glass" data-view="paper">
-      <div class="card-h"><h3>Is the signal right?</h3><span class="tag">promised vs delivered</span></div>
+      <div class="card-h"><h3>Predictions and outcomes</h3><span class="tag">Account + shadow · combined</span></div>
       <div id="paperTruth"></div>
     </section>
 
     <section class="card glass chart-card" data-view="paper">
-      <div class="card-h"><h3>Is the gate right?</h3><span class="tag">GO vs review vs blocked</span></div>
+      <div class="card-h"><h3>Results by decision</h3><span class="tag">Account + shadow · combined</span></div>
       <p class="lead small" id="paperGate"></p>
-      <div class="table-wrap"><table class="scan" id="paperDecisions"></table></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Results by decision"><table class="scan" aria-label="Results by decision" id="paperDecisions"></table></div>
     </section>
 
     <section class="card glass full" data-view="paper">
-      <div class="card-h"><h3>By trading style, long vs short</h3><span class="tag">scalps (1–5m) · day trades (15m) · short swings (4h) · swings (1–2 weeks)</span></div>
-      <div class="table-wrap"><table class="scan" id="paperStyles"></table></div>
+      <div class="card-h"><h3>Long and short trades by style</h3><span class="tag">Account + shadow · combined</span></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Long and short trades by style"><table class="scan" aria-label="Long and short trades by style" id="paperStyles"></table></div>
     </section>
 
     <section class="card glass full" data-view="paper">
-      <div class="card-h"><h3>What it learned, by setup</h3><span class="tag">the gate uses this automatically</span></div>
-      <div class="table-wrap"><table class="scan" id="paperSetups"></table></div>
+      <div class="card-h"><h3>Results by setup</h3><span class="tag">Account + shadow · combined</span></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Results by setup"><table class="scan" aria-label="Results by setup" id="paperSetups"></table></div>
     </section>
 
     <section class="card glass full" data-view="paper">
       <div class="card-h"><h3>Open demo trades</h3><span class="tag" id="paperOpenTag"></span></div>
-      <div class="table-wrap"><table class="scan" id="paperOpen"></table></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Open demo trades"><table class="scan" aria-label="Open demo trades" id="paperOpen"></table></div>
     </section>
 
     <section class="card glass full" data-view="paper">
-      <div class="card-h"><h3>History</h3><span class="tag">every demo trade, newest first</span></div>
-      <div class="table-wrap"><table class="scan" id="paperHistory"></table></div>
+      <div class="card-h"><h3>Recent demo history</h3><span class="tag">Account + shadow · newest first</span></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Recent demo history"><table class="scan" aria-label="Recent demo history" id="paperHistory"></table></div>
     </section>
 
     <!-- ============ Account ============ -->
@@ -338,6 +372,7 @@
       <form class="inline-form" id="pwForm">
         <input id="pwOld" type="password" placeholder="Current password" autocomplete="current-password" aria-label="Current password">
         <input id="pwNew" type="password" placeholder="New password (12+ characters)" autocomplete="new-password" aria-label="New password">
+        <input id="pwCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" placeholder="Fresh 6-digit code" aria-label="New authenticator code for password change" hidden>
         <button>Change password</button>
       </form>
       <p class="lead small" id="pwMsg"></p>
@@ -347,6 +382,17 @@
       <div class="card-h"><h3>Two-step sign-in</h3><span class="tag" id="tfaTag"></span></div>
       <p class="lead small" id="tfaText"></p>
       <div id="tfaBox"></div>
+    </section>
+
+    <section class="card glass full" data-view="account" id="exportCard" hidden>
+      <div class="card-h"><h3>Download my paper trades</h3></div>
+      <p class="lead small">Your JSON file includes simulated account and shadow trades. Notes and credentials stay out of the file. Keep the download private.</p>
+      <form class="inline-form" id="exportForm">
+        <input type="password" id="exportPassword" autocomplete="current-password" aria-label="Confirm password for download" placeholder="Current password" required>
+        <input id="exportCode" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" aria-label="New authenticator code for download" placeholder="Fresh 6-digit code" hidden>
+        <button>Download JSON</button>
+      </form>
+      <p class="lead small" id="exportMsg" role="status"></p>
     </section>
 
     <!-- ============ Team (admin only) ============ -->
@@ -387,6 +433,7 @@
     <section class="card glass" data-view="lab">
       <div class="card-h"><h3>Market regime</h3></div>
       <div class="kpis" id="regime"></div>
+      <p class="lead small" id="regimeNote"></p>
       <h4 class="sub">What drives the model</h4>
       <div class="bars" id="features"></div>
     </section>
@@ -411,6 +458,6 @@
   </footer>
 
   <div class="loader hide" id="loader"><div class="ring"></div><span id="loaderText">Training models</span></div>
-  <script type="module" src="app.js?v=15"></script>
+  <script type="module" src="app.js?v=19"></script>
 </body>
 </html>

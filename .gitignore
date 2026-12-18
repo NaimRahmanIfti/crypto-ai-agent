@@ -15,3 +15,34 @@ config/risk.json
 *.pem
 *.key
 node_modules/
+
+# Local Spark outputs
+reports/spark/
+spark-warehouse/
+derby.log
+metastore_db/
+
+# Private ledgers and recovery snapshots
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+backups/
+*.dump
+*.dsn
+*.fernet
+secrets/
+paper-trades*.json
+
+# Local research runs, raw observations and generated review workspaces
+skills/*-workspace/
+reports/market-evidence/*
+!reports/market-evidence/browser/
+reports/market-evidence/browser/*
+!reports/market-evidence/browser/browser.json
+!reports/market-evidence/browser/sweep-annotations.png
+reports/profitability/observations.json
+reports/phase*/browser/
+reports/phase4/*-browser/
+reports/pilot/

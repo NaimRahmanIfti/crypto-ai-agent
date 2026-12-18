@@ -145,6 +145,15 @@ def register_strategy(spec: StrategySpec | dict, *, role="challenger", champion_
     return sid
 
 
+def _window(spec, tolerance):
+    # A permissive spec must not consume a substantial fraction of a short horizon.
+    return min(tolerance, 300, spec.horizon_seconds / 10)
+
+
+def _deadline(spec, decision):
+    return decision["target_at"] + _window(spec, spec.max_exit_delay_seconds)
+
+
 def record_decision(strategy_id: str, *, symbol: str, side: str, price: float,
                     observed_at: float, inputs: dict, versions: dict,
                     regime="unknown", reason=""):
@@ -155,7 +164,12 @@ def record_decision(strategy_id: str, *, symbol: str, side: str, price: float,
     versions requires policy/model/data; policy and model must match the frozen spec.
     Same strategy/symbol/quote time is idempotent only for identical payloads.
     """
-    now = time.time()
+    with _db() as con:
+        con.execute("BEGIN IMMEDIATE")
+        return _record_decision(con, strategy_id, symbol, side, price, observed_at, inputs, versions, regime, reason)
+
+
+def _record_decision(con, strategy_id, symbol, side, price, observed_at, inputs, versions, regime, reason):
     _number(price, "price", 1e-12)
     _number(observed_at, "observed_at")
     if side not in {"LONG", "SHORT", "NO_TRADE"} or not isinstance(symbol, str) or not symbol.strip():
@@ -165,33 +179,33 @@ def record_decision(strategy_id: str, *, symbol: str, side: str, price: float,
     available = _number(inputs.get("available_at"), "inputs.available_at")
     if not isinstance(regime, str) or not isinstance(reason, str):
         raise ValueError("regime/reason must be strings")
-    with _db() as con:
-        con.execute("BEGIN IMMEDIATE")
-        trial, spec = _strategy(con, strategy_id)
-        if not trial["registered"] <= observed_at <= now or observed_at <= spec.selection_end:
-            raise ValueError("entry observation must follow registration/selection and not be future")
-        if available > now or now - observed_at > spec.max_input_age_seconds:
-            raise ValueError("future inputs or stale entry quote")
-        if observed_at < available:
-            raise ValueError("entry observation precedes input availability")
-        if versions.get("policy") != spec.policy_version or versions.get("model") != spec.model_version or not versions.get("data"):
-            raise ValueError("matching policy/model and nonempty data version required")
-        target = observed_at + spec.horizon_seconds
-        if target <= now:
-            raise ValueError("decision outcome must still be in the future")
-        opportunity = version_hash([symbol.upper(), spec.asset, observed_at, target])
-        payload = dict(strategy_id=strategy_id, symbol=symbol.upper(), asset=spec.asset,
-                       side=side, price=price, observed_at=observed_at, target_at=target,
-                       inputs=inputs, versions=versions, regime=regime, reason=reason)
-        encoded = _json(payload)
-        old = con.execute("SELECT * FROM decisions WHERE strategy_id=? AND opportunity=?", (strategy_id, opportunity)).fetchone()
-        if old:
-            if json.loads(old["snapshot"])["decision"] != json.loads(encoded):
-                raise ValueError("conflicting duplicate decision")
-            return old["id"]
-        snapshot = _json(dict(created_at=now, decision=payload))
-        did = version_hash(json.loads(snapshot))
-        con.execute("INSERT INTO decisions VALUES (?,?,?,?,?)", (did, strategy_id, opportunity, now, snapshot))
+    trial, spec = _strategy(con, strategy_id)
+    now = time.time()
+    if not trial["registered"] <= observed_at <= now or observed_at <= spec.selection_end:
+        raise ValueError("entry observation must follow registration/selection and not be future")
+    if versions.get("policy") != spec.policy_version or versions.get("model") != spec.model_version or not versions.get("data"):
+        raise ValueError("matching policy/model and nonempty data version required")
+    # Preserve the original quote-based key across retries and legacy rows.
+    opportunity = version_hash([symbol.upper(), spec.asset, observed_at, observed_at + spec.horizon_seconds])
+    payload = dict(strategy_id=strategy_id, symbol=symbol.upper(), asset=spec.asset,
+                   side=side, price=price, observed_at=observed_at,
+                   inputs=inputs, versions=versions, regime=regime, reason=reason)
+    old = con.execute("SELECT * FROM decisions WHERE strategy_id=? AND opportunity=?", (strategy_id, opportunity)).fetchone()
+    if old:
+        frozen = json.loads(old["snapshot"])["decision"]
+        frozen.pop("target_at")
+        if frozen != json.loads(_json(payload)):
+            raise ValueError("conflicting duplicate decision")
+        return old["id"]
+    if (available > now or now - available > spec.max_input_age_seconds
+            or now - observed_at > _window(spec, spec.max_input_age_seconds)):
+        raise ValueError("future inputs or stale inputs/entry quote")
+    if observed_at < available:
+        raise ValueError("entry observation precedes input availability")
+    payload["target_at"] = now + spec.horizon_seconds
+    snapshot = _json(dict(created_at=now, decision=payload))
+    did = version_hash(json.loads(snapshot))
+    con.execute("INSERT INTO decisions VALUES (?,?,?,?,?)", (did, strategy_id, opportunity, now, snapshot))
     return did
 
 
@@ -204,45 +218,55 @@ def resolve_decision(decision_id: str, *, price: float | None = None,
     target and within the frozen tolerance. Callers supply actual observations;
     there is deliberately no synthetic/provider fallback or historical backfill.
     """
-    now = time.time()
+    with _db() as con:
+        con.execute("BEGIN IMMEDIATE")
+        return _resolve_decision(con, decision_id, price, observed_at, evidence, status, reason)
+
+
+def _resolve_decision(con, decision_id, price, observed_at, evidence, status, reason):
     if status not in {"resolved", "excluded"}:
         raise ValueError("status must be resolved or excluded")
     if not isinstance(evidence, dict) or not evidence.get("source"):
         raise ValueError("outcome source required")
     received = _number(evidence.get("received_at"), "evidence.received_at")
+    row = con.execute("SELECT * FROM decisions WHERE id=?", (decision_id,)).fetchone()
+    if row is None:
+        raise ValueError("unknown decision")
+    d = json.loads(row["snapshot"])["decision"]
+    _, spec = _strategy(con, row["strategy_id"])
+    now = time.time()
     if received > now:
         raise ValueError("future receipt timestamp")
-    with _db() as con:
-        con.execute("BEGIN IMMEDIATE")
-        row = con.execute("SELECT * FROM decisions WHERE id=?", (decision_id,)).fetchone()
-        if row is None:
-            raise ValueError("unknown decision")
-        d = json.loads(row["snapshot"])["decision"]
-        _, spec = _strategy(con, row["strategy_id"])
-        if now < d["target_at"] or received < d["target_at"]:
-            raise ValueError("outcome is not due")
-        net = gross = None
-        if status == "resolved":
-            _number(price, "price", 1e-12)
-            _number(observed_at, "observed_at")
-            if not d["target_at"] <= observed_at <= min(received, d["target_at"] + spec.max_exit_delay_seconds):
-                raise ValueError("exit observation outside frozen target tolerance")
-            direction = {"LONG": 1, "SHORT": -1, "NO_TRADE": 0}[d["side"]]
-            gross = direction * (price / d["price"] - 1)
-            # Cost charged on entry and actual exit notional for a one-unit position.
-            net = gross - (spec.cost_bps_per_side / 10000 * (1 + price / d["price"]) if direction else 0)
-            _number(abs(net), "absolute net return")
-        elif not reason:
-            raise ValueError("excluded outcomes require a reason")
-        outcome = dict(status=status, price=price, observed_at=observed_at,
-                       evidence=evidence, reason=reason, gross_return=gross, net_return=net)
-        encoded = _json(outcome)
-        old = con.execute("SELECT snapshot FROM outcomes WHERE decision_id=?", (decision_id,)).fetchone()
-        if old:
-            if old[0] != encoded:
-                raise ValueError("outcome already frozen")
-            return outcome
-        con.execute("INSERT INTO outcomes VALUES (?,?,?,?)", (decision_id, now, encoded, version_hash(outcome)))
+    if now < d["target_at"] or received < d["target_at"]:
+        raise ValueError("outcome is not due")
+    net = gross = None
+    if status == "resolved":
+        _number(price, "price", 1e-12)
+        _number(observed_at, "observed_at")
+        if not d["target_at"] <= observed_at <= received <= _deadline(spec, d):
+            raise ValueError("exit observation outside frozen target tolerance")
+        direction = {"LONG": 1, "SHORT": -1, "NO_TRADE": 0}[d["side"]]
+        gross = direction * (price / d["price"] - 1)
+        # Cost charged on entry and actual exit notional for a one-unit position.
+        net = gross - (spec.cost_bps_per_side / 10000 * (1 + price / d["price"]) if direction else 0)
+        _number(abs(net), "absolute net return")
+    elif not reason:
+        raise ValueError("excluded outcomes require a reason")
+    outcome = dict(status=status, price=price, observed_at=observed_at,
+                   evidence=evidence, reason=reason, gross_return=gross, net_return=net)
+    encoded = _json(outcome)
+    old = con.execute("SELECT snapshot FROM outcomes WHERE decision_id=?", (decision_id,)).fetchone()
+    if old:
+        if old[0] != encoded:
+            raise ValueError("outcome already frozen")
+        return outcome
+    digest = version_hash(outcome)
+    recorded = time.time()
+    if recorded < received:
+        raise ValueError("recording precedes receipt")
+    if status == "resolved" and recorded > _deadline(spec, d):
+        raise ValueError("exit recording outside frozen target tolerance")
+    con.execute("INSERT INTO outcomes VALUES (?,?,?,?)", (decision_id, recorded, encoded, digest))
     return outcome
 
 
@@ -280,40 +304,65 @@ def block_uncertainty(samples, horizon_seconds, *, repetitions=2000, seed=17):
 
 def forward_report(*, repetitions=2000):
     """Report every registered trial, missing coverage and paired challenger deltas."""
-    now = time.time()
     with _db() as con:
         # One read transaction prevents mixed decision/outcome snapshots.
         con.execute("BEGIN")
         trials = [dict(r) for r in con.execute("SELECT * FROM strategies ORDER BY registered,id")]
-        rows = [dict(r) for r in con.execute("SELECT d.*, o.snapshot AS outcome FROM decisions d LEFT JOIN outcomes o ON o.decision_id=d.id ORDER BY d.created,d.id")]
+        rows = [dict(r) for r in con.execute("SELECT d.*, o.snapshot AS outcome, o.created AS recorded FROM decisions d LEFT JOIN outcomes o ON o.decision_id=d.id ORDER BY d.created,d.id")]
+        now = time.time()
     grouped = {t["id"]: [] for t in trials}
+    specs = {t["id"]: StrategySpec(**json.loads(t["spec"])) for t in trials}
     for row in rows:
         row["decision"] = json.loads(row["snapshot"])["decision"]
         row["outcome"] = json.loads(row["outcome"]) if row["outcome"] else None
+        # Audit historical rows in place without changing frozen hashes or targets.
+        spec = specs[row["strategy_id"]]
+        d, outcome = row["decision"], row["outcome"]
+        row["timely"] = (
+            d["target_at"] == row["created"] + spec.horizon_seconds
+            and row["created"] - d["observed_at"] <= _window(spec, spec.max_input_age_seconds)
+            and row["created"] - d["inputs"]["available_at"] <= spec.max_input_age_seconds
+        )
+        if outcome and outcome["status"] == "resolved":
+            row["timely"] &= (d["target_at"] <= outcome["observed_at"]
+                              <= outcome["evidence"]["received_at"] <= row["recorded"] <= _deadline(spec, d))
         grouped[row["strategy_id"]].append(row)
     summaries, comparisons = [], []
     for trial in trials:
-        spec = StrategySpec(**json.loads(trial["spec"]))
+        spec = specs[trial["id"]]
         entries = grouped[trial["id"]]
-        scored = [r for r in entries if r["outcome"] and r["outcome"]["status"] == "resolved"]
+        scored = [r for r in entries if r["timely"] and r["outcome"] and r["outcome"]["status"] == "resolved"]
         traded = [r for r in scored if r["decision"]["side"] != "NO_TRADE"]
         samples = [(r["decision"]["observed_at"], r["outcome"]["net_return"]) for r in scored]
         days = len({int(r["decision"]["observed_at"] // 86400) for r in traded})
         regimes = sorted({r["decision"]["regime"] for r in traded} - {"unknown", ""})
         excluded = sum(bool(r["outcome"] and r["outcome"]["status"] == "excluded") for r in entries)
         unresolved = [r for r in entries if not r["outcome"]]
-        coverage_met = len(traded) >= spec.min_resolved and days >= spec.min_days and len(regimes) >= spec.min_regimes
+        overdue = sum(r["decision"]["target_at"] <= now for r in unresolved)
+        violations = sum(not r["timely"] for r in entries)
+        missed = 0
+        if spec.policy_version == 'spot-swing-forward-v1':
+            family = trial["champion_id"] or trial["id"]
+            anchor = max(t["registered"] for t in trials if (t["champion_id"] or t["id"]) == family
+                         and specs[t["id"]].model_version == spec.model_version)
+            schedule = json.loads(spec.rules)
+            completed = max(0, math.ceil((now-anchor-schedule['window'])/schedule['cadence']))
+            observed = {r['decision']['inputs']['slot'] for r in entries}
+            missed = completed - sum(0 <= slot < completed for slot in observed)
+        coverage_met = (not overdue and not violations and not missed and not excluded
+                        and len(traded) >= spec.min_resolved
+                        and days >= spec.min_days and len(regimes) >= spec.min_regimes)
         summaries.append(dict(strategy_id=trial["id"], role=trial["role"], champion_id=trial["champion_id"],
                               registered_at=trial["registered"], spec=asdict(spec), decisions=len(entries),
                               resolved=len(scored), resolved_trades=len(traded), no_trade=sum(r["decision"]["side"] == "NO_TRADE" for r in entries),
-                              excluded=excluded, pending=len(unresolved), overdue=sum(r["decision"]["target_at"] <= now for r in unresolved),
+                              missed_windows=missed, excluded=excluded, pending=len(unresolved), overdue=overdue, timing_violations=violations,
                               resolved_fraction=len(scored)/len(entries) if entries else None,
                               trade_days=days, regimes=regimes, coverage_thresholds_met=coverage_met,
                               evidence_status="manual independent review required" if coverage_met else "insufficient forward coverage",
                               uncertainty=block_uncertainty(samples, spec.horizon_seconds, repetitions=repetitions),
                               promotion_allowed=False))
         if trial["role"] == "challenger":
-            ref = {r["opportunity"]: r for r in grouped[trial["champion_id"]] if r["outcome"] and r["outcome"]["status"] == "resolved"}
+            ref = {r["opportunity"]: r for r in grouped[trial["champion_id"]] if r["timely"] and r["outcome"] and r["outcome"]["status"] == "resolved"}
             pairs = []
             for r in scored:
                 b = ref.get(r["opportunity"])
@@ -327,6 +376,9 @@ def forward_report(*, repetitions=2000):
     return dict(generated_at=now, storage=config.state_path("validation.db"), trials=len(trials),
                 strategies=summaries, comparisons=comparisons, automatic_promotion=False,
                 limitations=["Fixed-horizon quote returns after modeled costs; not executable fills or portfolio returns.",
+                             "Targets start at decision recording. Entry quote age and exit delay are capped at the configured limit, 300 seconds or 10% of horizon, whichever is shortest.",
+                             "Exit observation, receipt and recording must fit the window. Source timestamps are caller-reported and rely on synchronized clocks.",
+                             "Overdue decisions block coverage. Historical timing violations remain immutable, block coverage and are omitted from scoring and pairs.",
                              "No historical journal import; missing/excluded outcomes can bias resolved-only results.",
                              "Intervals are descriptive, unadjusted for multiple trials, repeated looks or long-memory dependence.",
                              "Coverage thresholds do not prove independence or adequate evidence. No automatic promotion."])

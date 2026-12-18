@@ -54,7 +54,7 @@ class Client:
         wire = f"{method} {path} HTTP/1.1\r\n" + "".join(f"{k}: {v}\r\n" for k, v in h.items()) + "\r\n"
         out = io.BytesIO()
         server.Handler(_Conn(wire.encode() + data, out), ("127.0.0.1", 50000), None)   # the real handler, no socket
-        r = http.client.HTTPResponse(_Conn(out.getvalue(), None))
+        r = http.client.HTTPResponse(_Conn(out.getvalue(), None), method=method)
         r.begin()
         raw = r.read()
         for k, v in r.getheaders():
@@ -125,6 +125,106 @@ class AuthServer(unittest.TestCase):
         return m
 
     # ---------------------------------------------------------------- strangers
+    def test_paper_accounts_are_private_and_persistent(self):
+        from unittest.mock import patch
+        from engine.agents import config
+        from engine.agents.workspaces import Workspaces
+        from engine.agents.paper import PaperAgent
+
+        with patch.object(config, "STATE", self.tmp.name), patch.object(server, "WORKSPACES", Workspaces()):
+            legacy = PaperAgent()
+            legacy.set_setting("last_run", {"private": "legacy"})
+            a = self.admin()
+            b = self.member(a)
+            owner = a.get("/api/auth/me")[1]["user"]
+            member = b.get("/api/auth/me")[1]["user"]
+            first = server.WORKSPACES.for_user(owner)
+            second = server.WORKSPACES.for_user(member)
+            first.paper.set_setting("last_run", {"private": "first"})
+            first.paper._save(dict(id="private-order", status="PENDING", symbol="BTC",
+                                   asset="crypto", book="account", setup="trend", timeframe="1h",
+                                   side="LONG", created=time.time(), planned_risk=20, qty=1, entry_plan=100))
+            first.memory._save([{"id": "secret", "status": "IDEA", "symbol": "BTC"}])
+            first.state["last"] = {"private": "first"}
+            first.rung.append({"symbol": "private"})
+            for agent in ("alerts", "broker", "memory"):
+                self.assertNotEqual(first.agents[agent].path, second.agents[agent].path)
+            self.assertEqual(a.post("/api/paper/auto", {"on": True})[0], 200)
+            self.assertEqual(b.post("/api/paper/auto", {"on": "false"})[0], 400)
+            self.assertEqual(b.post("/api/paper/auto", {"on": False, "user_id": owner["id"]})[0], 200)
+            self.assertEqual(b.post("/api/agents/thesis", {"action":"open", "id":"secret", "price":1, "qty":1})[0], 400)
+            self.assertEqual(first.memory.all()[0]["status"], "IDEA")
+            data = b.get("/api/agents")[1]
+            self.assertEqual(data["rung"], [])
+            self.assertIsNone(data["result"])
+            server.WORKSPACES = Workspaces()
+            data = b.get("/api/paper?user_id=" + str(owner["id"]))[1]
+            self.assertFalse(data["auto"])
+            self.assertIsNone(data["last_run"])
+            self.assertIn("scheduler_enabled", data)
+            self.assertEqual(data["open"], [])
+            self.assertEqual(a.get("/api/paper")[1]["open"][0]["id"], "private-order")
+            with patch.object(server.paper_mod, "market_open", return_value=False), patch.object(
+                first, "run_now", return_value=True
+            ) as run, patch.object(second, "run_now") as skip:
+                server._scan_paper(first)
+                server._scan_paper(second)
+                run.assert_called_once_with(asset="crypto", size="popular")
+                skip.assert_not_called()
+            first.paper.set_setting("last_run", {"private":"first"})
+            self.assertTrue(a.get("/api/paper")[1]["auto"])
+            self.assertEqual(a.get("/api/paper")[1]["last_run"], {"private":"first"})
+            self.assertEqual(legacy.setting("last_run"), {"private":"legacy"})
+            auth.set_disabled(owner, member["id"], True, "127.0.0.1")
+            self.assertEqual(b.get("/api/paper")[0], 401)
+            self.assertEqual(list(server.WORKSPACES.active()), [server.WORKSPACES.for_user(owner)])
+
+    def test_concurrent_desk_creation(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from unittest.mock import patch
+        from engine.agents import config
+        from engine.agents.workspaces import Workspaces
+
+        user = self.admin().get("/api/auth/me")[1]["user"]
+        with patch.object(config, "STATE", self.tmp.name), ThreadPoolExecutor(6) as pool:
+            registry = Workspaces()
+            results = list(pool.map(registry.for_user, [user] * 20))
+            self.assertEqual(len({id(d) for d in results}), 1)
+            self.assertFalse(results[0].paper.stats()["auto"])
+            with self.assertRaises(ValueError):
+                registry._open("../legacy")
+
+    def test_shared_market_snapshot_under_concurrent_readers(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        from unittest.mock import patch
+        from engine.work_cache import WorkCache
+
+        owner = self.admin()
+        member = self.member(owner)
+        readers = 50
+        start = Barrier(readers, timeout=15)
+        def read(i):
+            c = self.client()
+            c.cookie = (member if i % 2 else owner).cookie
+            start.wait()
+            return c.get("/api/mtf?symbol=BTC&asset=crypto")[:2]
+
+        def compute(symbol, asset):
+            time.sleep(.1)
+            return {"symbol": symbol, "asset": asset}
+
+        with patch.object(server, "_mtf_work", WorkCache()), patch.object(
+            server, "mtf_matrix", side_effect=compute
+        ) as provider, ThreadPoolExecutor(readers) as pool:
+            results = list(pool.map(read, range(readers)))
+            self.assertEqual(results, [(200, {"symbol":"BTC", "asset":"crypto"})] * readers)
+            provider.assert_called_once_with("BTC", "crypto")
+            counts = server._mtf_work.status()
+            self.assertEqual(counts["hits"] + counts["shared"], readers - 1)
+            self.assertEqual(member.get("/api/mtf?symbol=BTC&asset=stock")[1]["asset"], "stock")
+            self.assertEqual(provider.call_count, 2)
+
     def test_stranger_gets_nothing(self):
         self.admin()
         s = self.client()
@@ -177,7 +277,7 @@ class AuthServer(unittest.TestCase):
 
         tok2 = self.invite(a, "bo@example.com")
         self.assertEqual(a.post("/api/auth/revoke_invite", {"email": "bo@example.com"})[0], 200)
-        self.assertFalse(self.client().get(f"/api/auth/invite_info?token={tok2}")[1]["valid"])
+        self.assertFalse(self.client().post("/api/auth/invite_info", {"token":tok2})[1]["valid"])
         self.assertEqual(self.client().post("/api/auth/accept", {"token": tok2, "password": MEMBER[1]}, csrf=False)[0], 400)
 
         tok3 = self.invite(a, "cy@example.com")
@@ -273,9 +373,150 @@ class AuthServer(unittest.TestCase):
         self.assertEqual(self.client().login(MEMBER[0], "brand new long phrase 7")[0], 200)
 
     # ---------------------------------------------------------------- two-factor
+    def test_export_is_private_minimal_and_audited(self):
+        from unittest.mock import patch
+        from engine.agents import config
+        from engine.agents.workspaces import Workspaces
+        with patch.object(config, 'STATE', self.tmp.name), patch.object(server,'WORKSPACES',Workspaces()):
+            a = self.admin()
+            m = self.member(a)
+            url = '/api/paper/export'
+            with patch.object(server,'EXPORTS',False):
+                self.assertEqual(m.post(url)[0],403)
+            with patch.object(server,'EXPORTS',True):
+                self.assertEqual(self.client().post(url)[0],401)
+                self.assertEqual(m.post(url, csrf=False)[0],403)
+                self.assertEqual(m.post(url, {'user_id':1})[0],403)
+                self.assertEqual(m.post(url, {'password':'wrong'})[0],400)
+                for client, account, sym in ((a, ADMIN, 'BTC'), (m, MEMBER, 'ETH')):
+                    u = auth.user_by_email(account[0])
+                    desk = server.WORKSPACES.for_user(u)
+                    desk.paper._save(dict(id='same',symbol=sym,book='account',created=1,
+                                          note='private-note',plan={'internal':True}))
+                for client, account, sym in ((a, ADMIN, 'BTC'), (m, MEMBER, 'ETH')):
+                    st, js, hdr = client.post(url, {'password':account[1]})
+                    self.assertEqual(st,200,js)
+                    self.assertEqual(hdr['Cache-Control'],'no-store')
+                    self.assertEqual([r['symbol'] for r in js['trades']], [sym])
+                    self.assertFalse({'note','plan','reasons','owner_key'} & js['trades'][0].keys())
+                events = a.get('/api/auth/audit')[1]['events']
+                self.assertEqual(sum(e['event']=='paper_export' for e in events),2)
+                for secret in (a.cookie,m.csrf,MEMBER[1],ADMIN[1],'private-note'):
+                    self.assertNotIn(secret,json.dumps(events))
+                for url in ('/api/auth/audit','/api/health','/api/performance'):
+                    self.assertEqual(m.get(url)[0],403)
+                for desk in server.WORKSPACES.active():
+                    desk.paper._conn.close()
+
+    def test_session_bound_enrollment_and_replay(self):
+        a = self.admin()
+        other = self.client()
+        self.assertEqual(other.login(*ADMIN)[0],200)
+        self.assertEqual(a.post('/api/auth/2fa/begin')[0],400)
+        setup = a.post('/api/auth/2fa/begin',{'password':ADMIN[1]})[1]
+        code = auth.totp_code(setup['secret'])
+        data = dict(secret=setup['secret'],code=code)
+        self.assertEqual(other.post('/api/auth/2fa/enable', data)[0],400)
+        self.assertEqual(a.post('/api/auth/2fa/enable', data)[0],200)
+        self.assertEqual(other.get('/api/auth/me')[0],401)
+        self.assertEqual(a.get('/api/auth/me')[0],401)
+        self.assertEqual(a.login(*ADMIN,code=code)[0],200)
+        self.assertEqual(other.login(*ADMIN,code=code)[0],400)
+        self.assertEqual(a.post('/api/auth/2fa/disable',{'password':ADMIN[1]})[0],400)
+        from unittest.mock import patch
+        from pathlib import Path
+        from cryptography.fernet import Fernet, InvalidToken
+        from scripts.protect_mfa import seal
+        key = Path(self.tmp.name)/'test.key'
+        saved = Fernet.generate_key()
+        key.write_bytes(saved)
+        key.chmod(0o600)
+        with patch.dict(os.environ, {'QUANT_MFA_KEY_FILE': str(key)}):
+            with self.assertRaises(RuntimeError):
+                auth.check_deployment()
+            self.assertEqual(seal(Path(auth.db_path())),1)
+            self.assertEqual(seal(Path(auth.db_path())),0)
+            self.assertNotIn(setup['secret'],auth.user_by_email(ADMIN[0])['totp'])
+            key.write_bytes(Fernet.generate_key())
+            with self.assertRaises(InvalidToken):
+                auth.check_deployment()
+            key.write_bytes(saved)
+            auth.check_deployment()
+            with patch('engine.auth.time.time',return_value=time.time()+60):
+                self.assertEqual(a.login(*ADMIN,code=auth.totp_code(setup['secret']))[0],200)
+            auth.check_deployment()
+        self.assertEqual(a.get('/api/auth/me')[0],401)
+
+    def test_origin_and_private_logging(self):
+        from unittest.mock import patch
+        import contextlib
+        a = self.admin()
+        token = self.invite(a)
+        buf = io.StringIO()
+        with contextlib.redirect_stderr(buf):
+            self.assertEqual(self.client().post('/api/auth/invite_info',{'token':token})[1]['email'], MEMBER[0])
+            self.assertEqual(self.client().get('/api/auth/invite_info?token='+token)[0],405)
+            with patch.object(server,'analyze',side_effect=RuntimeError(token)):
+                st, data, _ = a.get('/api/analyze')
+                self.assertEqual(st,500)
+                self.assertNotIn(token,str(data))
+        self.assertNotIn(token,buf.getvalue())
+        self.assertEqual(a.req('HEAD','/app.js')[0],405)
+        self.assertEqual(a.post('/api/auth/logout',headers={'Origin':'http://localhost:9000'})[0],403)
+        with self.assertRaises(RuntimeError):
+            auth.check_deployment()
+        with patch.object(server,'PUBLIC_ORIGIN','https://pilot.example.org'):
+            opts = dict(host='pilot.example.org',headers={'X-Forwarded-Proto':'https'})
+            self.assertEqual(a.get('/api/auth/me',host='pilot.example.org')[0],421)
+            self.assertEqual(a.post('/api/auth/logout',**opts)[0],403)
+            opts['headers']['Origin']='https://pilot.example.org'
+            st, _, headers = a.post('/api/auth/logout',**opts)
+            self.assertEqual(st,200)
+            self.assertIn('Secure',headers['Set-Cookie'])
+            self.assertIn('Strict-Transport-Security',headers)
+
+    def test_export_needs_fresh_second_factor(self):
+        from unittest.mock import patch
+        from engine.agents import config
+        from engine.agents.workspaces import Workspaces
+        a = self.admin()
+        secret = a.post('/api/auth/2fa/begin', {'password':ADMIN[1]})[1]['secret']
+        code = auth.totp_code(secret)
+        self.assertEqual(a.post('/api/auth/2fa/enable',dict(secret=secret, code=code))[0],200)
+        self.assertEqual(a.login(*ADMIN,code=code)[0],200)
+        with patch.object(config,'STATE',self.tmp.name), patch.object(server,'WORKSPACES',Workspaces()), patch.object(server,'EXPORTS',True):
+            self.assertEqual(a.post('/api/paper/export',dict(password=ADMIN[1]))[0],400)
+            self.assertEqual(a.post('/api/paper/export',dict(password=ADMIN[1],code=code))[0],400)
+            with patch('engine.auth.time.time',return_value=time.time()+60):
+                fresh = auth.totp_code(secret)
+                self.assertEqual(a.post('/api/paper/export',dict(password=ADMIN[1],code=fresh))[0],200)
+                for desk in server.WORKSPACES.active():
+                    desk.paper._conn.close()
+
+    def test_step_limit_and_expired_enrollment(self):
+        from unittest.mock import patch
+        a = self.admin()
+        secret = a.post('/api/auth/2fa/begin',{'password':ADMIN[1]})[1]['secret']
+        with patch('engine.auth.time.time',return_value=time.time()+301):
+            result = a.post('/api/auth/2fa/enable',dict(secret=secret,code=auth.totp_code(secret)))
+            self.assertEqual(result[0],400)
+        with patch.object(auth,'MAX_FAILS',1):
+            status, msg, _ = a.post('/api/auth/2fa/begin',{'password':ADMIN[1]})
+            self.assertEqual(status,400)
+            self.assertIn('Too many',msg['error'])
+
+    def test_credential_change_revokes_pending_reset(self):
+        a = self.admin()
+        m = self.member(a)
+        uid = m.get('/api/auth/me')[1]['user']['id']
+        reset = a.post('/api/auth/reset', {'user_id':uid})[1]['link'].split('#token=')[1]
+        self.assertEqual(m.post('/api/auth/password', {'old':MEMBER[1], 'new':'a fresh test phrase 348'})[0],200)
+        self.assertIsNone(auth.invite_info(reset))
+        self.assertEqual(m.get('/api/auth/me')[0],401)
+
     def test_two_factor_login(self):
         a = self.admin()
-        s = a.post("/api/auth/2fa/begin")[1]
+        s = a.post("/api/auth/2fa/begin", {"password":ADMIN[1]})[1]
         self.assertEqual(a.post("/api/auth/2fa/enable", {"secret": s["secret"], "code": "000000"})[0], 400)
         self.assertEqual(a.post("/api/auth/2fa/enable", {"secret": s["secret"], "code": auth.totp_code(s["secret"])})[0], 200)
         c = self.client()

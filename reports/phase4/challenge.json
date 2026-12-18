@@ -1,0 +1,451 @@
+{
+  "BTC": {
+    "sha256": "b6161a4be94a4c24efe0c8c2ea591b5accdc76492f3a48c7bbad1f0eec9c8b64",
+    "fingerprint": "9f92cf453e36c7d268e81d250a5a4f5b6f16b861a6897824d533a57bad3fc804",
+    "changes": {
+      "trend": 0.9
+    },
+    "original": {
+      "first_bar": "2025-09-21T00:00:00+00:00",
+      "last_exit": "2026-03-23T08:00:00+00:00",
+      "decisions": 100,
+      "changed_entries": 2,
+      "shared_entries": 10,
+      "promotion_allowed": false,
+      "gross": {
+        "cost_bps_per_side": 0,
+        "champion": {
+          "mean_win": 0.019770983427903132,
+          "mean_loss": -0.028872201495003563,
+          "expectancy": -0.006761662893682337,
+          "profit_factor": 0.5706464581893352,
+          "net": -0.07711936768915328,
+          "max_drawdown": -0.14836894373662768,
+          "sharpe": -1.301696897955296,
+          "trade_count": 11,
+          "win_rate": 0.45454545454545453,
+          "exposed_bars": 99
+        },
+        "challenger": {
+          "mean_win": 0.018868431187803975,
+          "mean_loss": -0.032937203382118675,
+          "expectancy": -0.004679584525797228,
+          "profit_factor": 0.6874329056624456,
+          "net": -0.055800543799467195,
+          "max_drawdown": -0.14102713770878827,
+          "sharpe": -0.9049872974461269,
+          "trade_count": 11,
+          "win_rate": 0.5454545454545454,
+          "exposed_bars": 99
+        },
+        "paired": {
+          "net_delta": 0.0213188238896862,
+          "different_returns": 2,
+          "interval95": [
+            0.0,
+            0.05817695750156454
+          ]
+        }
+      },
+      "normal": {
+        "cost_bps_per_side": 15,
+        "champion": {
+          "mean_win": 0.021090861783547576,
+          "mean_loss": -0.027356288777194298,
+          "expectancy": -0.009739143118742709,
+          "profit_factor": 0.4405539478446062,
+          "net": -0.1070995240263356,
+          "max_drawdown": -0.16105752594294664,
+          "sharpe": -1.8571084035107195,
+          "trade_count": 11,
+          "win_rate": 0.36363636363636365,
+          "exposed_bars": 99
+        },
+        "challenger": {
+          "mean_win": 0.01913566648235885,
+          "mean_loss": -0.029995783620988054,
+          "expectancy": -0.007663306301284917,
+          "profit_factor": 0.5316210083653674,
+          "net": -0.08647325088564217,
+          "max_drawdown": -0.1532787711064476,
+          "sharpe": -1.4570780042079483,
+          "trade_count": 11,
+          "win_rate": 0.45454545454545453,
+          "exposed_bars": 99
+        },
+        "paired": {
+          "net_delta": 0.02062627314069365,
+          "different_returns": 2,
+          "interval95": [
+            0.0,
+            0.05363308772573361
+          ]
+        }
+      },
+      "stress": {
+        "cost_bps_per_side": 30,
+        "champion": {
+          "mean_win": 0.024515092394833553,
+          "mean_loss": -0.026672371083581184,
+          "expectancy": -0.012712153771286256,
+          "profit_factor": 0.3446697565527517,
+          "net": -0.13614865299897472,
+          "max_drawdown": -0.1775566450037004,
+          "sharpe": -2.3934399941635798,
+          "trade_count": 11,
+          "win_rate": 0.2727272727272727,
+          "exposed_bars": 99
+        },
+        "challenger": {
+          "mean_win": 0.020455985588228753,
+          "mean_loss": -0.028413140405264214,
+          "expectancy": -0.010642549134903135,
+          "profit_factor": 0.41139889695822957,
+          "net": -0.11619342359138662,
+          "max_drawdown": -0.16993087157672648,
+          "sharpe": -1.9937290254044695,
+          "trade_count": 11,
+          "win_rate": 0.36363636363636365,
+          "exposed_bars": 99
+        },
+        "paired": {
+          "net_delta": 0.01995522940758776,
+          "different_returns": 2,
+          "interval95": [
+            0.0,
+            0.05322455186134764
+          ]
+        }
+      }
+    },
+    "later": {
+      "first_bar": "2026-03-23T08:00:00+00:00",
+      "last_exit": "2026-12-14T04:00:00+00:00",
+      "decisions": 145,
+      "changed_entries": 0,
+      "shared_entries": 49,
+      "promotion_allowed": false,
+      "gross": {
+        "cost_bps_per_side": 0,
+        "champion": {
+          "mean_win": 0.02153441408966622,
+          "mean_loss": -0.012009934292646629,
+          "expectancy": 0.00168163647564433,
+          "profit_factor": 1.2365862876478726,
+          "net": 0.07304031439145509,
+          "max_drawdown": -0.08979012101632677,
+          "sharpe": 0.6275604847149164,
+          "trade_count": 49,
+          "win_rate": 0.40816326530612246,
+          "exposed_bars": 441
+        },
+        "challenger": {
+          "mean_win": 0.02153441408966622,
+          "mean_loss": -0.012009934292646629,
+          "expectancy": 0.00168163647564433,
+          "profit_factor": 1.2365862876478726,
+          "net": 0.07304031439145509,
+          "max_drawdown": -0.08979012101632677,
+          "sharpe": 0.6275604847149164,
+          "trade_count": 49,
+          "win_rate": 0.40816326530612246,
+          "exposed_bars": 441
+        },
+        "paired": {
+          "net_delta": 0.0,
+          "different_returns": 0,
+          "interval95": null
+        }
+      },
+      "normal": {
+        "cost_bps_per_side": 15,
+        "champion": {
+          "mean_win": 0.01955218394897146,
+          "mean_loss": -0.014540935762845979,
+          "expectancy": -0.0013211546501004407,
+          "profit_factor": 0.8515992392999169,
+          "net": -0.07375298566880306,
+          "max_drawdown": -0.1305184262096486,
+          "sharpe": -0.49111821613082723,
+          "trade_count": 49,
+          "win_rate": 0.3877551020408163,
+          "exposed_bars": 441
+        },
+        "challenger": {
+          "mean_win": 0.01955218394897146,
+          "mean_loss": -0.014540935762845979,
+          "expectancy": -0.0013211546501004407,
+          "profit_factor": 0.8515992392999169,
+          "net": -0.07375298566880306,
+          "max_drawdown": -0.1305184262096486,
+          "sharpe": -0.49111821613082723,
+          "trade_count": 49,
+          "win_rate": 0.3877551020408163,
+          "exposed_bars": 441
+        },
+        "paired": {
+          "net_delta": 0.0,
+          "different_returns": 0,
+          "interval95": null
+        }
+      },
+      "stress": {
+        "cost_bps_per_side": 30,
+        "champion": {
+          "mean_win": 0.018484251379070366,
+          "mean_loss": -0.016433898301868005,
+          "expectancy": -0.004319438208481223,
+          "profit_factor": 0.5975306871659868,
+          "net": -0.20064158105359975,
+          "max_drawdown": -0.21157517778497947,
+          "sharpe": -1.5838376100211704,
+          "trade_count": 49,
+          "win_rate": 0.3469387755102041,
+          "exposed_bars": 441
+        },
+        "challenger": {
+          "mean_win": 0.018484251379070366,
+          "mean_loss": -0.016433898301868005,
+          "expectancy": -0.004319438208481223,
+          "profit_factor": 0.5975306871659868,
+          "net": -0.20064158105359975,
+          "max_drawdown": -0.21157517778497947,
+          "sharpe": -1.5838376100211704,
+          "trade_count": 49,
+          "win_rate": 0.3469387755102041,
+          "exposed_bars": 441
+        },
+        "paired": {
+          "net_delta": 0.0,
+          "different_returns": 0,
+          "interval95": null
+        }
+      }
+    }
+  },
+  "ETH": {
+    "sha256": "648d1fd60f8e55765471fb8bd653c2f3da4c288e5dabd3c7a2e7d4f93b515078",
+    "fingerprint": "286f2d0661db77bbff307581fc24c3a09146805f19beb999389ffb2669b53291",
+    "changes": {
+      "trend": 0.9,
+      "structure": 0.9
+    },
+    "original": {
+      "first_bar": "2025-09-21T00:00:00+00:00",
+      "last_exit": "2026-03-23T08:00:00+00:00",
+      "decisions": 100,
+      "changed_entries": 0,
+      "shared_entries": 10,
+      "promotion_allowed": false,
+      "gross": {
+        "cost_bps_per_side": 0,
+        "champion": {
+          "mean_win": 0.029408295256152073,
+          "mean_loss": -0.04928272369801051,
+          "expectancy": -0.017806316116345478,
+          "profit_factor": 0.39781750478940153,
+          "net": -0.17520123918772545,
+          "max_drawdown": -0.2179519245359135,
+          "sharpe": -2.0848988386719065,
+          "trade_count": 10,
+          "win_rate": 0.4,
+          "exposed_bars": 90
+        },
+        "challenger": {
+          "mean_win": 0.029408295256152073,
+          "mean_loss": -0.04928272369801051,
+          "expectancy": -0.017806316116345478,
+          "profit_factor": 0.39781750478940153,
+          "net": -0.17520123918772545,
+          "max_drawdown": -0.2179519245359135,
+          "sharpe": -2.0848988386719065,
+          "trade_count": 10,
+          "win_rate": 0.4,
+          "exposed_bars": 90
+        },
+        "paired": {
+          "net_delta": 0.0,
+          "different_returns": 0,
+          "interval95": null
+        }
+      },
+      "normal": {
+        "cost_bps_per_side": 15,
+        "champion": {
+          "mean_win": 0.026322386539048004,
+          "mean_loss": -0.05213273641304472,
+          "expectancy": -0.020750687232207632,
+          "profit_factor": 0.33660726253969897,
+          "net": -0.199595753821312,
+          "max_drawdown": -0.22776918417576664,
+          "sharpe": -2.424074175175059,
+          "trade_count": 10,
+          "win_rate": 0.4,
+          "exposed_bars": 90
+        },
+        "challenger": {
+          "mean_win": 0.026322386539048004,
+          "mean_loss": -0.05213273641304472,
+          "expectancy": -0.020750687232207632,
+          "profit_factor": 0.33660726253969897,
+          "net": -0.199595753821312,
+          "max_drawdown": -0.22776918417576664,
+          "sharpe": -2.424074175175059,
+          "trade_count": 10,
+          "win_rate": 0.4,
+          "exposed_bars": 90
+        },
+        "paired": {
+          "net_delta": 0.0,
+          "different_returns": 0,
+          "interval95": null
+        }
+      },
+      "stress": {
+        "cost_bps_per_side": 30,
+        "champion": {
+          "mean_win": 0.02324111015927255,
+          "mean_loss": -0.05497847090033572,
+          "expectancy": -0.023690638476492408,
+          "profit_factor": 0.2818207415699592,
+          "net": -0.22330382565742124,
+          "max_drawdown": -0.2461228955621445,
+          "sharpe": -2.755523210308437,
+          "trade_count": 10,
+          "win_rate": 0.4,
+          "exposed_bars": 90
+        },
+        "challenger": {
+          "mean_win": 0.02324111015927255,
+          "mean_loss": -0.05497847090033572,
+          "expectancy": -0.023690638476492408,
+          "profit_factor": 0.2818207415699592,
+          "net": -0.22330382565742124,
+          "max_drawdown": -0.2461228955621445,
+          "sharpe": -2.755523210308437,
+          "trade_count": 10,
+          "win_rate": 0.4,
+          "exposed_bars": 90
+        },
+        "paired": {
+          "net_delta": 0.0,
+          "different_returns": 0,
+          "interval95": null
+        }
+      }
+    },
+    "later": {
+      "first_bar": "2026-03-23T08:00:00+00:00",
+      "last_exit": "2026-12-14T04:00:00+00:00",
+      "decisions": 145,
+      "changed_entries": 1,
+      "shared_entries": 41,
+      "promotion_allowed": false,
+      "gross": {
+        "cost_bps_per_side": 0,
+        "champion": {
+          "mean_win": 0.026900036669452922,
+          "mean_loss": -0.016222804208408124,
+          "expectancy": 0.006365350537138138,
+          "profit_factor": 1.8239781455947042,
+          "net": 0.2666305615368991,
+          "max_drawdown": -0.1365492139213489,
+          "sharpe": 1.4401046866607743,
+          "trade_count": 42,
+          "win_rate": 0.5238095238095238,
+          "exposed_bars": 378
+        },
+        "challenger": {
+          "mean_win": 0.02648229103991682,
+          "mean_loss": -0.016222804208408124,
+          "expectancy": 0.005650537260246116,
+          "profit_factor": 1.7140320030183727,
+          "net": 0.22300275732554753,
+          "max_drawdown": -0.1365492139213491,
+          "sharpe": 1.2643596256030696,
+          "trade_count": 41,
+          "win_rate": 0.5121951219512195,
+          "exposed_bars": 369
+        },
+        "paired": {
+          "net_delta": -0.043627804211349375,
+          "different_returns": 1,
+          "interval95": [
+            -0.16548327349463718,
+            0.0
+          ]
+        }
+      },
+      "normal": {
+        "cost_bps_per_side": 15,
+        "champion": {
+          "mean_win": 0.026304520297932288,
+          "mean_loss": -0.017520573456404277,
+          "expectancy": 0.0033485188075655157,
+          "profit_factor": 1.364864017171,
+          "net": 0.11657468150220218,
+          "max_drawdown": -0.15958773056608144,
+          "sharpe": 0.73441580520884,
+          "trade_count": 42,
+          "win_rate": 0.47619047619047616,
+          "exposed_bars": 378
+        },
+        "challenger": {
+          "mean_win": 0.025974863099475807,
+          "mean_loss": -0.017520573456404277,
+          "expectancy": 0.002635848362174299,
+          "profit_factor": 1.2803711230686803,
+          "net": 0.08135703784982073,
+          "max_drawdown": -0.15958773056608244,
+          "sharpe": 0.5625558011472739,
+          "trade_count": 41,
+          "win_rate": 0.4634146341463415,
+          "exposed_bars": 369
+        },
+        "paired": {
+          "net_delta": -0.03521764365237945,
+          "different_returns": 1,
+          "interval95": [
+            -0.13457195123584917,
+            0.0
+          ]
+        }
+      },
+      "stress": {
+        "cost_bps_per_side": 30,
+        "champion": {
+          "mean_win": 0.02947921933830938,
+          "mean_loss": -0.01759794034946163,
+          "expectancy": 0.00033621572207018354,
+          "profit_factor": 1.0308625722156866,
+          "net": -0.015890870481368835,
+          "max_drawdown": -0.212106238132293,
+          "sharpe": 0.03452110582005076,
+          "trade_count": 42,
+          "win_rate": 0.38095238095238093,
+          "exposed_bars": 378
+        },
+        "challenger": {
+          "mean_win": 0.02947996864255488,
+          "mean_loss": -0.01759794034946163,
+          "expectancy": -0.00037431510847998016,
+          "profit_factor": 0.9664582263104953,
+          "net": -0.04406047701058724,
+          "max_drawdown": -0.21210623813229235,
+          "sharpe": -0.13268415342883122,
+          "trade_count": 41,
+          "win_rate": 0.36585365853658536,
+          "exposed_bars": 369
+        },
+        "paired": {
+          "net_delta": -0.02816960652921885,
+          "different_returns": 1,
+          "interval95": [
+            -0.10765225103432337,
+            0.0
+          ]
+        }
+      }
+    }
+  }
+}

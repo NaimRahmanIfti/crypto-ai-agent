@@ -12,12 +12,14 @@ signal reaches the dashboard only after the discipline gate has ruled on it.
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 import threading
 import time
 import traceback
 
-from .. import data as D
+from .. import data as D, paper_jobs
 from .base import Signal
+from .config import state_path
 from .context import CongressAgent, EarningsAgent, FundamentalsAgent, NewsAgent
 from .discovery import (PAIR_GROUPS, SCALP_TFS, BreakoutAgent, PairsAgent, ScannerAgent, SignalAgent,
                         TimeframeScannerAgent)
@@ -29,15 +31,16 @@ from .risk import GateAgent, ReplayAgent, SizingAgent
 
 
 class Desk:
-    def __init__(self, quote_fn=None, bars_fn=None):
-        self.memory = MemoryAgent()
-        self.paper = PaperAgent(quote_fn, bars_fn)
+    def __init__(self, quote_fn=None, bars_fn=None, *, storage=state_path, paper=None):
+        self.rung = []
+        self.memory = MemoryAgent(storage=storage)
+        self.paper = paper if paper is not None else PaperAgent(quote_fn, bars_fn, storage=storage)
         self.agents = {
             "navigator": NavigatorAgent(), "news": NewsAgent(), "scanner": ScannerAgent(),
             "timeframes": TimeframeScannerAgent(), "signal": SignalAgent(),
             "fundamentals": FundamentalsAgent(), "earnings": EarningsAgent(), "breakout": BreakoutAgent(),
-            "pairs": PairsAgent(), "congress": CongressAgent(), "replay": ReplayAgent(), "sizing": SizingAgent(),
-            "gate": GateAgent(self.memory, quote_fn, self.paper), "alerts": AlertsAgent(quote_fn), "broker": BrokerAgent(),
+            "pairs": PairsAgent(), "congress": CongressAgent(storage=storage), "replay": ReplayAgent(), "sizing": SizingAgent(),
+            "gate": GateAgent(self.memory, quote_fn, self.paper, storage=storage), "alerts": AlertsAgent(quote_fn, storage=storage), "broker": BrokerAgent(storage=storage),
             "memory": self.memory, "paper": self.paper, "coach": CoachAgent(), "research": ResearchAgent(), "pivot": PivotAgent(),
             "audit": AuditAgent(), "dashboard": DashboardAgent(),
         }
@@ -48,6 +51,7 @@ class Desk:
         return [a.status() for a in self.agents.values()]
 
     def _stage(self, name, fn, *a, **k):
+        paper_jobs.check_permission()
         self.state["stage"] = name
         t = time.time()
         try:
@@ -121,19 +125,24 @@ class Desk:
             self.state.update(running=True, started=time.time(), stage="starting")
             return True
 
-    def _job(self, **kw):
+    def _job(self, guard=None, **kw):
         try:
-            self.state["last"] = self.run(**kw)
+            with paper_jobs.permission(guard) if guard is not None else nullcontext():
+                self.state["last"] = self.run(**kw)
+        except paper_jobs.Cancelled as exc:
+            self.state["error"] = str(exc)
+            if guard is None:
+                raise
         except Exception as e:
             traceback.print_exc()
             self.state["error"] = f"{type(e).__name__}: {e}"
         finally:
             self.state.update(running=False, stage="idle")
 
-    def run_async(self, **kw) -> bool:
+    def run_async(self, *, guard=None, **kw) -> bool:
         if not self._claim():
             return False
-        threading.Thread(target=self._job, kwargs=kw, daemon=True).start()
+        threading.Thread(target=self._job, kwargs=dict(kw, guard=guard), daemon=True).start()
         return True
 
     def run_fast(self, asset: str) -> int | None:
@@ -152,6 +161,9 @@ class Desk:
             sigs = self._stage("Audit", A["audit"].run, sigs)
             sigs = self._stage("Discipline gate", A["gate"].run, sigs)
             return len(self._stage("Paper trader", A["paper"].take, sigs))
+        except paper_jobs.Cancelled as exc:
+            self.state["error"] = str(exc)
+            raise
         except Exception as e:
             traceback.print_exc()
             self.state["error"] = f"{type(e).__name__}: {e}"

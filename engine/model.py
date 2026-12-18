@@ -24,6 +24,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import brier_score_loss, log_loss, roc_auc_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
+from .calibration_audit import audit, logit
 
 try:
     import lightgbm as lgb
@@ -117,8 +118,8 @@ def walk_forward(X: pd.DataFrame, fwd: pd.Series, cfg: ModelConfig) -> WalkForwa
 
     def run(f):
         tr_start, tr_end, te_start, te_end = f
-        # Purge: the last h training labels overlap the test window, drop them.
-        m = DirectionModel(cfg).fit(Xa.iloc[tr_start:tr_end - h], ya.iloc[tr_start:tr_end - h])
+        # The first test row is tr_end + h. The purge is already in the fold bounds.
+        m = DirectionModel(cfg).fit(Xa.iloc[tr_start:tr_end], ya.iloc[tr_start:tr_end])
         return te_start, te_end, m.predict_proba(Xa.iloc[te_start:te_end])
 
     # Folds are independent; LightGBM and BLAS release the GIL, so threads parallelise well.
@@ -138,27 +139,25 @@ def calibrate(proba: pd.Series, fwd: pd.Series, p_now: float, min_n: int = 300, 
     time; the calibrated value says 0.53. Evaluate on a purged chronological
     holdout, then refit resolved history for the current prediction. This does
     not establish out-of-sample strategy profitability."""
-    if len(proba) < min_n:
-        return p_now, {"applied": False, "reason": f"needs {min_n} out-of-sample bars, has {len(proba)}"}
-    eps = 1e-4
-    logit = lambda p: np.log(np.clip(p, eps, 1 - eps) / (1 - np.clip(p, eps, 1 - eps)))
     data = pd.concat([proba.rename('p'), fwd.rename('f')], axis=1).dropna().sort_index()
+    if len(data) < min_n:
+        return p_now, {"applied": False, "reason": f"needs {min_n} aligned out-of-sample bars, has {len(data)}"}
+    if data.index.has_duplicates or not np.isfinite(data.values).all() or not data.p.between(0, 1).all():
+        return p_now, {"applied": False, "reason": "Invalid or duplicate calibration history"}
     y = (data.f.values > 0).astype(int)
     split = int(len(data) * 0.7)
     end = split - max(1, horizon)  # purge overlapping training labels
     if end < 50 or len(np.unique(y[:end])) < 2 or len(data) - split < 30:
         return p_now, {'applied': False, 'reason': 'Insufficient disjoint calibration history/classes'}
     x = logit(data.p.values).reshape(-1, 1)
-    lr = LogisticRegression(C=1.0).fit(x[:end], y[:end])
-    before = float(brier_score_loss(y[split:], data.p.values[split:]))
-    after = float(brier_score_loss(y[split:], lr.predict_proba(x[split:])[:, 1]))
-    # The published metrics above are untouched holdout scores; only the live transform
-    # is refitted on all already-resolved observations. They are never called training gains.
-    lr.fit(x, y)
+    report = audit(data.p.values, y, split, max(1, horizon))
+    before, after = report['raw']['brier'], report['calibrated']['brier']
+    # Refit on resolved history only after scoring the frozen transform.
+    lr = LogisticRegression(C=1.0).fit(x, y)
     cal = float(lr.predict_proba(np.array([[logit(p_now)]]))[0, 1])
     return cal, {"applied": True, "raw": float(p_now), "calibrated": cal, "brier_raw": before, "brier_cal": after,
                  "slope": float(lr.coef_[0, 0]), "n": int(len(data)), 'evaluation': 'chronological holdout',
-                 'train_n': end, 'test_n': len(data) - split, 'purge': max(1, horizon)}
+                 'audit': report, 'train_n': end, 'test_n': len(data) - split, 'purge': max(1, horizon)}
 
 
 def classification_metrics(p: pd.Series, fwd: pd.Series, horizon: int = 1) -> dict:

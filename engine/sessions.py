@@ -58,3 +58,19 @@ def latest_close(interval, now):
         return c
     step = INTERVAL_SECONDS[interval]
     return o + int((now - o) // step) * step
+
+
+def next_bar_close(asset, interval, opened):
+    """First instant a newer completed candle is due on this trading calendar."""
+    from .data import INTERVAL_SECONDS
+    step = INTERVAL_SECONDS[interval]
+    closed = bar_close(asset, interval, opened)
+    if asset != 'stock':
+        return closed + step
+    cal = nyse()
+    day = pd.Timestamp(closed, unit='s', tz='UTC').date().isoformat()
+    end = cal.session_close(day).timestamp()
+    if closed < end:
+        return min(closed + step, end)
+    following = cal.next_session(day)
+    return min(cal.session_open(following).timestamp() + step, cal.session_close(following).timestamp())

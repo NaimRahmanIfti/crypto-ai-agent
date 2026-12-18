@@ -205,3 +205,82 @@ def test_entry_quote_cannot_precede_consumed_information(ledger):
     ledger[0] += 1
     with pytest.raises(ValueError, match="input availability"):
         decision(sid, ledger, observed_at=quote_time)
+
+
+def test_short_horizon_freshness_target_and_retry(ledger):
+    sid = v.register_strategy(spec(horizon_seconds=60), role="champion")
+    quote = ledger[0]
+    args = dict(observed_at=quote, inputs={"available_at": quote})
+    ledger[0] += 6
+    did = decision(sid, ledger, **args)
+    target = ledger[0] + 60
+    ledger[0] += 1
+    assert decision(sid, ledger, **args) == did
+    with pytest.raises(ValueError, match="conflicting"):
+        decision(sid, ledger, side="SHORT", **args)
+    with pytest.raises(ValueError, match="stale"):
+        decision(sid, ledger, symbol="ETH", **args)
+    with pytest.raises(ValueError, match="stale"):
+        decision(sid, ledger, inputs={"available_at": quote - 301})
+    ledger[0] = quote + 60
+    with pytest.raises(ValueError, match="not due"):
+        resolve(did, ledger)
+    ledger[0] = target + 6
+    assert resolve(did, ledger, observed_at=target)["status"] == "resolved"
+
+
+@pytest.mark.parametrize("receipt_delay", [0, 6])
+def test_late_exit_receipt_or_recording_cannot_backfill(ledger, receipt_delay):
+    sid = v.register_strategy(spec(max_exit_delay_seconds=5), role="champion")
+    did = decision(sid, ledger)
+    target = ledger[0] + 3600
+    ledger[0] = target + 6
+    with pytest.raises(ValueError, match="tolerance"):
+        resolve(did, ledger, observed_at=target,
+                evidence={"source": "fixture", "received_at": target + receipt_delay})
+    assert v.forward_report()["strategies"][0]["overdue"] == 1
+
+
+def test_overdue_blocks_otherwise_sufficient_coverage(ledger):
+    sid = v.register_strategy(spec(min_resolved=1, min_days=1, min_regimes=1), role="champion")
+    did = decision(sid, ledger, regime="up")
+    ledger[0] += 3600
+    resolve(did, ledger)
+    decision(sid, ledger, side="NO_TRADE")
+    assert v.forward_report()["strategies"][0]["coverage_thresholds_met"]
+    ledger[0] += 3600
+    summary = v.forward_report()["strategies"][0]
+    assert summary["overdue"] == 1 and not summary["coverage_thresholds_met"]
+
+
+def test_legacy_late_record_is_preserved_but_unscored(ledger):
+    sid = v.register_strategy(spec(min_resolved=1, min_days=1, min_regimes=1), role="champion")
+    did = decision(sid, ledger, regime="up")
+    target = ledger[0] + 3600
+    outcome = dict(status="resolved", observed_at=target, price=110, net_return=.09,
+                   evidence={"source": "fixture", "received_at": target})
+    ledger[0] = target + 301
+    with v._db() as con:
+        con.execute("INSERT INTO outcomes VALUES (?,?,?,?)",
+                    (did, ledger[0], v._json(outcome), v.version_hash(outcome)))
+    summary = v.forward_report()["strategies"][0]
+    assert summary["timing_violations"] == 1 and summary["resolved"] == 0
+    assert not summary["coverage_thresholds_met"]
+    with v._db() as con:
+        assert con.execute("SELECT snapshot FROM outcomes").fetchone()[0] == v._json(outcome)
+
+
+def test_recording_deadline_checked_after_processing(ledger, monkeypatch):
+    sid = v.register_strategy(spec(max_exit_delay_seconds=5), role="champion")
+    did = decision(sid, ledger)
+    ledger[0] += 3605
+    original = v.version_hash
+
+    def delayed_hash(value):
+        ledger[0] += 1
+        return original(value)
+
+    monkeypatch.setattr(v, "version_hash", delayed_hash)
+    with pytest.raises(ValueError, match="recording"):
+        resolve(did, ledger)
+    assert v.forward_report()["strategies"][0]["pending"] == 1

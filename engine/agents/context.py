@@ -262,6 +262,9 @@ class CongressAgent(Agent):
     skills = ("trader-pelosi",)
     needs = "Optional: pdftotext (poppler) to read tickers out of the filing PDFs."
 
+    def __init__(self, *, storage=state_path):
+        self.storage = storage
+
     def run(self, watch: set[str], days: int = 14) -> dict:
         year = datetime.now(timezone.utc).year
         base = "https://disclosures-clerk.house.gov/public_disc"
@@ -272,7 +275,7 @@ class CongressAgent(Agent):
             xml = z.read(next(n for n in z.namelist() if n.endswith(".xml")))
         except Exception as e:
             return {"filings": [], "note": f"House Clerk index unavailable ({type(e).__name__})."}
-        seen_path = state_path("congress_seen.json")
+        seen_path = self.storage("congress_seen.json")
         try:
             seen = set(json.load(open(seen_path)))
         except (OSError, ValueError):

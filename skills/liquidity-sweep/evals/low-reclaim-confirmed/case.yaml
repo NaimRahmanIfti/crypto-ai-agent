@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: low-reclaim-confirmed
+expected_outcome: |
+  Evidence-grounded assessment of the supplied synthetic closed-candle snapshot; reject invalid or ambiguous confirmation.
+  Expected implementation fields: {"status": "REVIEW", "direction": "LONG research", "relative_volume": 2.0, "invalidation": 98.0}
+context:
+  scaffold_script: place-files.sh

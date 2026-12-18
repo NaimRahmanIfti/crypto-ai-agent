@@ -4,16 +4,17 @@ const colors = { up: '#54cfac', down: '#f08b99', grid: '#26354a', text: '#a9b8ca
 const format = v => Number.isFinite(v) ? v.toLocaleString(undefined, { maximumFractionDigits: Math.abs(v) < 1 ? 6 : 2 }) : '—';
 const date = t => new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' ');
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-export function candleChart(canvas, bars = [], proba = [], onHover, key = '') {
+export function candleChart(canvas, bars = [], proba = [], onHover, key = '', evidence = null) {
   let c = instances.get(canvas);
   if (!c) { c = createChart(canvas); instances.set(canvas, c); }
-  c.update(bars, proba, onHover, key);
+  c.update(bars, proba, onHover, key, evidence);
   return c.draw;
 }
 function createChart(canvas) {
   let bars = [], probabilities = new Map(), averages = {}, callback, key, start = 0, count = 120;
+  let evidence = null;
   let hover = null, ruler = false, points = [], draft = null, drag = null, pinch = null, geometry;
-  const pointers = new Map(), enabled = { ema20: true, ema50: true, volume: true };
+  const pointers = new Map(), enabled = { ema20: true, ema50: true, volume: true, evidence: true };
   const root = canvas.closest('.chart-card'), status = root?.querySelector('#chartStatus');
   const announce = text => { if (status) status.textContent = text; };
   const constrain = () => { count = clamp(count, Math.min(12, bars.length), Math.max(1, bars.length)); start = clamp(start, 0, Math.max(0, bars.length - count)); };
@@ -28,7 +29,7 @@ function createChart(canvas) {
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
     const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.font = '11px ui-monospace, monospace'; ctx.fillStyle = colors.text;
-    if (!bars.length) { ctx.fillText('No valid closed OHLC bars available.', 12, 30); announce('No chart data'); return; }
+    if (!bars.length) { canvas.dataset.annotationCount = '0'; ctx.fillText('No valid closed OHLC bars available.', 12, 30); announce('No chart data'); return; }
     constrain();
     const width = Math.max(60, w - 78), priceBottom = h * (enabled.volume ? .65 : .79), volumeBottom = h * .81, probabilityTop = h * .84, bottom = h - 30;
     const first = Math.floor(start), end = Math.min(bars.length, Math.ceil(start + count));
@@ -65,6 +66,28 @@ function createChart(canvas) {
     ctx.fillStyle = colors.text;
     if (enabled.volume) ctx.fillText(visible.some(b => Number.isFinite(b.v)) ? 'Volume' : 'Volume unavailable', 6, priceBottom + 17);
     ctx.fillText('Model P(up) · OOS', 6, probabilityTop - 3);
+    let annotationCount = 0;
+    const eventIndex = evidence ? bars.findIndex(b => b.t === evidence.candle_time) : -1;
+    // Current research context is shown only with its observed candle in view.
+    if (enabled.evidence && eventIndex >= first && eventIndex < end) {
+      const levels = [['Prior high', evidence.levels?.prior_high, '#91aaff'],
+        ['Prior low', evidence.levels?.prior_low, '#91aaff'],
+        ['Invalidation', evidence.invalidation, '#f0cc85']];
+      const referenceIndex = bars.findIndex(b => b.t >= evidence.reference_start);
+      for (const [label, value, color] of levels) {
+        if (!Number.isFinite(value) || value < lo || value > hi) continue;
+        const yy = y(value), left = x(Math.max(first, referenceIndex));
+        ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1;
+        ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(left, yy); ctx.lineTo(width, yy); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillText(`${label} ${format(value)}`, Math.max(6, width - 185), clamp(yy - 5, 22, priceBottom - 4)); annotationCount++;
+      }
+      if (evidence.direction && Number.isFinite(evidence.invalidation)) {
+        const xx = x(eventIndex), yy = y(bars[eventIndex].c);
+        ctx.fillStyle = '#f0cc85'; ctx.beginPath(); ctx.arc(xx, yy, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillText(`${evidence.status} · sweep hypothesis`, clamp(xx - 180, 6, width - 200), clamp(yy - 18, 40, priceBottom - 20)); annotationCount++;
+      }
+    }
+    canvas.dataset.annotationCount = String(annotationCount);
     const linePoints = points.length === 1 && draft ? [...points, draft] : points;
     if (linePoints.length) {
       const coords = linePoints.map(p => ({ x: x(bars.findIndex(b => b.t === p.t)), y: y(p.value) }));
@@ -122,8 +145,8 @@ function createChart(canvas) {
     else if (action in enabled) { enabled[action] = !enabled[action]; button.setAttribute('aria-pressed', String(enabled[action])); draw(); }
   }));
   new ResizeObserver(() => draw()).observe(canvas);
-  return { draw, update(input, proba, cb, nextKey) {
-    callback = cb;
+  return { draw, update(input, proba, cb, nextKey, nextEvidence) {
+    callback = cb; evidence = nextEvidence || null;
     const changed = input !== bars;
     // Reject invalid observations instead of synthesizing OHLC or volume.
     const clean = input.filter(b => ['t', 'o', 'h', 'l', 'c'].every(k => Number.isFinite(b[k])) && b.h >= Math.max(b.o, b.c) && b.l <= Math.min(b.o, b.c));

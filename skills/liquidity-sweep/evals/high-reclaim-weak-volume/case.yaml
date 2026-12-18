@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: high-reclaim-weak-volume
+expected_outcome: |
+  Evidence-grounded assessment of the supplied synthetic closed-candle snapshot; reject invalid or ambiguous confirmation.
+  Expected implementation fields: {"status": "WAIT", "direction": "SHORT research", "relative_volume": 1.2, "invalidation": 112.0}
+context:
+  scaffold_script: place-files.sh

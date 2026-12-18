@@ -40,14 +40,16 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import numpy as np
+import pandas as pd
 
 from .. import data as D
 from .base import Agent, Signal
 from .config import load as load_rules, state_path
+from ..paper_jobs import check_permission
 from .discovery import TF_STYLE
 from ..performance import paper_report
 
-POLICY_VERSION = 'audit-v2-2026-11-19'
+POLICY_VERSION = 'paper-risk-v3'
 
 
 def style(t: dict) -> str:
@@ -69,8 +71,11 @@ def _since(bars, t0: float):
     """Bars that opened at or after t0 (epoch seconds), whatever the index's time resolution."""
     if bars is None or not len(bars):
         return bars
-    ts = np.array([x.timestamp() for x in bars.index])
-    return bars[ts >= t0]
+    # Timestamp.timestamp() rounds to microseconds and can lose an equal-time fill.
+    cutoff = pd.to_datetime(t0, unit="s", utc=True)
+    if bars.index.tz is None:
+        cutoff = cutoff.tz_localize(None)
+    return bars[bars.index >= cutoff]
 
 
 def market_open(now: float | None = None) -> bool:
@@ -114,7 +119,7 @@ def summarize(rows: list[dict]) -> dict:
 
 
 from ..portfolio import PortfolioMixin
-from ..costs import assumptions, side_rate, trade_cost, holding_cost
+from ..costs import assumptions, side_rate, trade_cost, holding_cost, entry_cost_r
 
 
 class PaperAgent(PortfolioMixin, Agent):
@@ -123,7 +128,8 @@ class PaperAgent(PortfolioMixin, Agent):
            "and keep the history. GO ideas trade a $10k demo account; blocked ideas are tracked as shadow trades.")
     skills = ()
 
-    def __init__(self, quote_fn=None, bars_fn=None):
+    def __init__(self, quote_fn=None, bars_fn=None, *, storage=state_path):
+        self.storage = storage
         self.quote_fn = quote_fn or (lambda sym, asset: D.quote(D.Instrument(sym, asset, "1d")))
         self.bars_fn = bars_fn or (lambda sym, asset, tf="1h": D.load(
             D.Instrument(sym, asset, tf), 500, max_age=max(30, min(240, D.INTERVAL_SECONDS[tf])))[0])
@@ -134,7 +140,7 @@ class PaperAgent(PortfolioMixin, Agent):
 
     # ------------------------------------------------------------- storage --
     def _db(self) -> sqlite3.Connection:
-        p = state_path("paper.db")
+        p = self.storage("paper.db")
         if self._conn is None or self._path != p:
             self._conn = sqlite3.connect(p, check_same_thread=False)
             self._path = p
@@ -217,7 +223,12 @@ class PaperAgent(PortfolioMixin, Agent):
                 continue
             book, note = "shadow", None
             if g["decision"] == "GO":
-                note = self._account_room(s.get("planned_risk"), s.get("position_value") or 0, R) or self.portfolio_refusal(s.symbol, s.asset, s.side, s.get('position_value') or 0)
+                value = s.get('position_value') or 0
+                risk = s.get('planned_risk')
+                note = ('pairs are shadow-only' if s.setup == 'pair_spread' else
+                        self._account_room(risk, value, R) or self.portfolio_refusal(
+                            s.symbol, s.asset, s.side, value,
+                            profile=s.context.get('risk_snapshot'), risk=risk))
                 book = "shadow" if note else "account"
             now = time.time()
             t = {"id": uuid.uuid4().hex[:12], "signal_id": s.id, "symbol": s.symbol, "asset": s.asset, "side": s.side,
@@ -228,6 +239,7 @@ class PaperAgent(PortfolioMixin, Agent):
                  "plan": {k: v for k, v in s.values.items() if isinstance(v, (int, float, str))} |
                          {"pair": s.context.get("pair"), "legs": s.context.get("legs"), "horizon_s": self._horizon(s),
                           "worst_entry": s.get("worst_entry"), 'policy_version': POLICY_VERSION,
+                          'risk_snapshot': s.context.get('risk_snapshot'),
                           'regime': s.context.get('regime', 'unknown'),
                           'news': s.context.get('news'), 'live_quote': s.context.get('live_quote'),
                           'replay': s.context.get('replay'), 'cost_per_side': COST[s.asset], 'cost_assumptions': s.context.get('cost_assumptions') or assumptions(s.asset, R)},
@@ -240,6 +252,7 @@ class PaperAgent(PortfolioMixin, Agent):
                 t["order_type"] = "market"
             if t["order_type"] == "market":
                 self._fill_market(t)
+            check_permission()
             self._save(t)  # Retain rejected fills for the audit trail too.
             if t["status"] != "CANCELLED":
                 live.add(key)
@@ -269,7 +282,33 @@ class PaperAgent(PortfolioMixin, Agent):
                 if t['qty'] * unit_risk > min(R['max_loss_per_trade'], t['planned_risk'] * 1.10) + .01:
                     t.update(status='CANCELLED', exit_reason='fill exceeds loss budget including costs', closed=at)
                     return
-                refusal = self._account_room(t['qty'] * unit_risk, t['qty'] * price, R, t['id']) or self.portfolio_refusal(t['symbol'], t['asset'], t['side'], t['qty']*price, t['id'])
+                risk, value = t['qty'] * unit_risk, t['qty'] * price
+                refusal = self._account_room(risk, value, R, t['id'])
+                if refusal:
+                    t.update(status='CANCELLED', exit_reason=refusal, closed=at)
+                    return
+                plan = t.get('plan') or {}
+                if not plan.get('horizon_s') or not t.get('entry_plan') or not t.get('symbol'):
+                    t.update(status='CANCELLED', exit_reason='incomplete risk plan', closed=at)
+                    return
+                profile = plan.get('risk_snapshot')
+                model = assumptions(t['asset'], plan=plan)
+                friction = entry_cost_r(model, price, t['stop'], t['target'], t['side'],
+                                        plan['horizon_s'], R['entry_cost_multiplier'])
+                # A worse fill consumes part of the replay's original price edge.
+                distance = abs(t['entry_plan'] - t['stop'])
+                drift = (price - t['entry_plan']) * (1 if long_ else -1)
+                gross = t.get('expected_r')
+                if (not distance or gross is None or not math.isfinite(gross) or
+                        (gross * distance - max(0, drift)) / abs(price-t['stop']) - friction
+                        <= R['min_replay_edge']):
+                    t.update(status='CANCELLED', exit_reason='no edge after stressed fill costs', closed=at)
+                    return
+                if profile and value * profile['horizon_vol'] > self.balance()*R['max_horizon_vol_pct']/100 + .01:
+                    t.update(status='CANCELLED', exit_reason='fill exceeds volatility budget', closed=at)
+                    return
+                refusal = self.portfolio_refusal(
+                    t['symbol'], t['asset'], t['side'], value, t['id'], profile=profile, risk=risk)
                 if refusal:
                     t.update(status='CANCELLED', exit_reason=refusal, closed=at)
                     return
@@ -547,7 +586,9 @@ class PaperAgent(PortfolioMixin, Agent):
         n, avg, tt = s["n"], s.get("avg_r", 0.0), s.get("t") or 0.0
         if n >= hi and avg <= -0.2 and tt <= -2:
             verdict = "failing"
-        elif n >= lo and avg < 0 and tt <= -1:
+        elif n >= lo and avg <= 0:
+            # No positive net evidence. A noisy or zero-variance losing record
+            # must not bypass review merely because its t statistic is weak.
             verdict = "losing"
         elif n >= lo and avg > 0 and tt >= 2:
             verdict = "positive"  # diagnostic only: overlapping observations are not a promotion test
@@ -591,6 +632,19 @@ class PaperAgent(PortfolioMixin, Agent):
                                     "actual_target": float(np.mean([t["exit_reason"] == "target" for t in cal])),
                                     "predicted_r": float(np.mean([t["expected_r"] for t in cal])),
                                     "actual_r": float(np.mean([t["r"] for t in cal]))} if cal else {})
+        from ..strategy_selection import POLICY
+        selection = {"policy": POLICY, "shadow_only": True}
+        for choice in ("keep", "skip", "outside_control"):
+            cohort = []
+            for trade in closed:
+                plan = trade.get("plan") or {}
+                tag = (plan.get("replay") or {}).get("selection") or {}
+                if (trade["book"] == "shadow" and trade["asset"] == "crypto"
+                        and trade["timeframe"] == "4h" and tag.get("policy") == POLICY
+                        and tag.get("choice") == choice and not plan.get("ambiguous_expiry_bar")
+                        and plan.get("policy_version") == POLICY_VERSION):
+                    cohort.append(trade)
+            selection[choice] = summarize(cohort)
         go, no = by_dec["GO"], by_dec["NO_GO"]
         if go["n"] >= 10 and no["n"] >= 10:
             gate = (f"GO trades average {go['avg_r']:+.2f}R vs {no['avg_r']:+.2f}R for blocked ones: "
@@ -602,11 +656,12 @@ class PaperAgent(PortfolioMixin, Agent):
             'execution_mode': 'paper_only', 'performance': paper_report(allr, start), 'portfolio': self.portfolio_stats(),
             "account": summarize(acct) | {"start": start, "balance": round(bal, 2), "unrealised": round(unreal, 2),
                                           "max_drawdown": dd, "open": sum(t["book"] == "account" for t in opened)},
+            "selection_study": selection,
             "shadow": summarize([t for t in closed if t["book"] == "shadow"]),
             "by_decision": by_dec, "by_style": by_style, "gate_verdict": gate, "calibration": calib,
             "by_setup": [self.record(s, a) for s, a in setups],
             "equity": eq, "open": opened[::-1],
             "closed": sorted(closed + [t for t in allr if t["status"] in ("CANCELLED", "VOID")], key=lambda t: -(t["closed"] or 0))[:200],
             "voided": sum(t["status"] == "VOID" for t in allr),
-            "auto": self.setting("auto", True), "last_run": self.setting("last_run"),
+            "auto": self.setting("auto", False), "last_run": self.setting("last_run"),
         }

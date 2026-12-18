@@ -8,6 +8,46 @@ hashes identify canonical spec and decision snapshots; outcomes carry a separate
 hash. These are local integrity controls, not protection from a database owner
 who can drop triggers. Input objects must be finite, JSON-serializable snapshots.
 
+## macOS background collection
+
+The local LaunchAgent runs a single BTC and ETH collection cycle every 30 seconds while the Mac is awake and the user is logged in. It runs at login and continues independently of the terminal and web server. It does not wake the computer. A missed window during sleep, logout or lost connectivity cannot be reconstructed. This job cannot send broker orders.
+
+For a new project, register once with `.venv/bin/python scripts/collect_forward.py --register` before installing the agent. Existing registrations need no further registration. Use the project's default state directory and virtual environment. The installer refuses to replace another job definition.
+
+```sh
+.venv/bin/python scripts/collect_forward.py --check
+.venv/bin/python scripts/forward_service.py install
+.venv/bin/python scripts/forward_service.py status
+.venv/bin/python scripts/collect_forward.py --health
+.venv/bin/python scripts/forward_report.py
+```
+
+Between cycles launchd normally reports “not running”. Check the run count, last exit code and heartbeat age. The health command exits nonzero if the last check failed, is missing, is malformed or is older than 120 seconds. Signed-in clients can read `/api/forward/health` from the updated server. Worker health measures cycle completion. The coverage report separately tracks missed windows and exclusions. A healthy idle cycle does not test exchange connectivity.
+
+A local file lock prevents overlapping collectors. The worker checks the registered strategy fingerprints before collecting. A mismatch blocks new observations. Restore the original source and ledger before retrying. The next scheduled cycle retries transient failures and checks due outcomes. If the ledger location or repository path will change, first remove the existing job.
+
+```sh
+.venv/bin/python scripts/forward_service.py remove
+```
+
+Removal unloads only the matching user job and removes its plist. Recorded observations stay in the local ledger. The user agent is specific to this checkout, so keep it on trusted reviewed code.
+
+## Foreground alternative
+
+Start a single dedicated process from the repository root with the application environment and demo mode off.
+
+```sh
+python scripts/collect_forward.py --register --watch
+```
+
+For an existing registration use `python scripts/collect_forward.py --watch`. Registration is idempotent for identical policies. Run `python scripts/forward_report.py` separately for coverage. Stop the worker with Ctrl-C. The web server alone does not collect observations. Keep the process, clock and network available through exit windows. There is no automatic restart after sleep or reboot.
+
+The first five-minute window opens at registration of the proposed strategy. Windows recur every 44 hours. Each opportunity uses 2,000 contiguous closed four-hour Binance USDT spot bars, technical swing inputs and the first fresh trade sampled after feature calculation. The history hash and factor values are retained. Original and proposed scores share an entry observation. Proposed trend weight falls by 10% on both assets and structure weight also falls by 10% on ETH. A score above 0.12 means LONG. All other scores mean NO_TRADE.
+
+Each pair commits together. At 40 hours the collector looks for a common exit trade within five minutes. A missed exit becomes an explicit exclusion. Missed entry windows are counted and never backfilled. The quote return deducts 15 basis points on entry and exit for LONG. NO_TRADE earns zero. This is a separate prospective quote comparison with different timing from the historical open-price simulation. It does not submit any orders.
+
+The collector polls the local ledger every 30 seconds and requests quotes only when due. Failures are printed for each symbol and retried inside the window. Coverage requires at least 100 resolved trades on 90 UTC days across two regimes per strategy, with no overdue entries, excluded outcomes, missed windows or timing violations. No-trade observations cannot satisfy trade counts. Changing the hashed model source stops matching the registered trial. Preserve the original code and ledger to complete pending decisions. No automatic promotion is possible.
+
 ## Integration contract
 
 ```python
@@ -108,3 +148,7 @@ Minimum traded samples, active trade days and known regimes are frozen coverage
 checks only. Even passing all checks and observing a positive interval never
 promotes a candidate. Independent review must assess untouched data, dependence,
 matched coverage, costs, repeated selection and the spec's rollback criteria.
+
+## Cost-adjusted timing and weight review
+
+See the [profitability study](../reports/profitability/README.md) for the pinned comparison, chronological replay, separate observation timestamps and known exclusions. Run `python scripts/verify_observations.py --refresh` to recheck public exchange records. This never edits the forward ledger. Keep private account reports and source snapshots outside Git.

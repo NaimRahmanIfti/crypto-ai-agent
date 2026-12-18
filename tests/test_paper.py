@@ -241,6 +241,30 @@ class Paper(unittest.TestCase):
         self._history([-1.0, -1.0, 0.5] * 14)                     # 42 trades
         self.assertEqual(gate.check(signal(), R)["decision"], "NO_GO")
 
+    def test_selection_never_promotes_and_is_journaled(self):
+        from engine.strategy_selection import POLICY
+        gate = GateAgent(quote_fn=lambda sym, asset: {"price":100., "event_ts":time.time()}, paper=self.paper)
+        for i, (older, er, result) in enumerate([(1.,.5,"keep"),(-1.,.5,"skip"),(1.,-.1,"outside_control")]):
+            s = signal(tf="4h",setup="test_select_"+str(i))
+            s.values["expected_r"] = er
+            s.context["replay"] = {"selection":dict(policy=POLICY,per_window=20,
+                                                     older_gross_r=older,recent_gross_r=1.)}
+            s.gate = gate.check(s,C.load())
+            self.assertNotEqual(s.gate["decision"],"GO")
+            self.paper.take([s])
+            t = next(t for t in self.paper._rows() if t["setup"]==s.setup)
+            self.assertEqual(t["plan"]["replay"]["selection"]["choice"],result)
+            t.update(status="CLOSED",closed=time.time(),r=1.,pnl=50.,exit_reason="target")
+            self.paper._save(t)
+            self.assertEqual(self.paper.stats()["selection_study"][result]["n"],1)
+
+    def test_flat_or_constant_losses_do_not_bypass_review(self):
+        gate = GateAgent(quote_fn=lambda sym, asset: {"price": 100., "event_ts": time.time()}, paper=self.paper)
+        for sample in ([-.2]*20, [-1.,1.]*10, [-1.,.99]*10):
+            self._history(sample)
+            self.assertEqual(gate.check(signal(), C.load())["decision"], "REVIEW_REQUIRED")
+            self.assertEqual(self.paper.record("reversal_1h", "crypto", "SHORT", "1h")["n"],0)
+
     def test_winning_setup_is_not_held_back(self):
         gate = GateAgent(quote_fn=lambda sym, asset: {"price": 100.0, "event_ts": time.time()}, paper=self.paper)
         self._history([1.5, -1.0, 1.5] * 10)

@@ -1,20 +1,4 @@
-"""Prediction journal: the bot's memory of its own calls, and how it learns from them.
-
-Every analysis logs what the bot predicted (ML probability, trend position,
-analyst verdicts per horizon, each timeframe's signal) with the price at that
-moment and when the prediction comes due. A resolver later fills in what
-actually happened. From that record:
-
-  * track record   - hit rate, average return of calls, biggest misses, per kind
-  * factor skill   - each analyst factor's information coefficient (rank
-                     correlation between its score and the realised return)
-  * adaptive weights - factors that have been right get more weight, factors
-                     that have been wrong get less (bounded, and only after
-                     enough resolved calls to be statistically meaningful)
-
-This is learning from mistakes in the honest sense: measured, out of sample,
-and reversible - not a model that memorises the past.
-"""
+"""Prediction journal and offline research. The desk always uses fixed weights."""
 
 from __future__ import annotations
 
@@ -51,6 +35,9 @@ def _db() -> sqlite3.Connection:
             label TEXT, factors TEXT, resolved INTEGER DEFAULT 0, ret REAL, hit INTEGER,
             UNIQUE(symbol, asset, interval, kind, bar_ts))""")
         _conn.execute("CREATE INDEX IF NOT EXISTS ix_open ON predictions(resolved, target_ts)")
+        _conn.execute("""CREATE TABLE IF NOT EXISTS swing_review_v1 (
+            symbol TEXT NOT NULL, start INTEGER NOT NULL, observation TEXT NOT NULL,
+            PRIMARY KEY(symbol, start))""")
         _conn.commit()
     return _conn
 
@@ -110,7 +97,7 @@ def resolve_with(symbol: str, asset: str, res_interval: str, closes: pd.Series) 
     with _lock:
         rows = _db().execute(
             "SELECT id, target_ts, price, p_up, score, kind, label FROM predictions WHERE resolved=0 AND symbol=? AND asset=?"
-            " AND res_interval=? AND target_ts<=?", (symbol, asset, res_interval, int(last))).fetchall()
+            " AND res_interval=? AND target_ts<=? ORDER BY target_ts", (symbol, asset, res_interval, int(last))).fetchall()
         n = 0
         for pid, target, price, p_up, score, kind, label in rows:
             if target < ts[0]:
@@ -121,7 +108,26 @@ def resolve_with(symbol: str, asset: str, res_interval: str, closes: pd.Series) 
             i = int(np.searchsorted(ts, target))
             if i >= len(ts):
                 continue
+            if kind in ("ml", "desk_swing") and asset == "crypto" and res_interval == "4h":
+                # Never substitute a later candle for a missing forecast target.
+                if target + 14400 > time.time():
+                    continue
+                if ts[i] != target:
+                    _db().execute("UPDATE predictions SET resolved=1, ret=NULL, hit=NULL WHERE id=?", (pid,))
+                    continue
             ret = float(np.log(closes.iloc[i] / price))
+            if (kind == 'desk_swing' and asset == 'crypto' and res_interval == '4h'
+                    and ts[i] == target):
+                from .controlled_learning import observation
+                created, opened, payload = _db().execute(
+                    "SELECT created,bar_ts,factors FROM predictions WHERE id=?", (pid,)).fetchone()
+                sample = observation(created, opened, target, time.time(), payload, score, ret)
+                if sample:
+                    # Reject late backfills so a later resolution cannot displace a frozen row.
+                    _db().execute("""INSERT INTO swing_review_v1(symbol,start,observation)
+                        SELECT ?,?,? WHERE NOT EXISTS
+                        (SELECT 1 FROM swing_review_v1 WHERE symbol=? AND start>=?)""",
+                        (symbol, sample['start'], json.dumps(sample), symbol, sample['start']))
             d = _direction(kind, p_up, score, label)
             hit = None if d == 0 else int(np.sign(ret) == d)
             _db().execute("UPDATE predictions SET resolved=1, ret=?, hit=? WHERE id=?", (ret, hit, pid))
@@ -195,7 +201,7 @@ def track_record(asset: str | None = None, symbol: str | None = None, since: flo
     df = _frame(asset, symbol, since)
     total, open_ = len(df), int((df["resolved"] == 0).sum()) if len(df) else 0
     valid = eligible_forecast(df)
-    res = df[(df["resolved"] == 1) & valid] if len(df) else df
+    res = df[(df["resolved"] == 1) & valid & df["ret"].notna()] if len(df) else df
     kinds = []
     for kind, g in (res.groupby("kind") if len(res) else []):
         called = g[g["hit"].notna()]
@@ -222,13 +228,13 @@ def track_record(asset: str | None = None, symbol: str | None = None, since: flo
     return {"total": total, "open": open_, "resolved": int(len(res)), "kinds": kinds, "misses": misses,
             'excluded_chronology': int((~valid).sum()),
             'note': 'Eligible closed-bar forecasts only; hit rate is not trade profitability. P-values are unadjusted diagnostics.',
-            "factor_skill": factor_skill(asset), "learning_active": False,
+            "factor_skill": factor_skill(asset, symbol=symbol, since=since), "learning_active": False,
             "since": since}
 
 
 def _lesson(r) -> str:
     """Post-mortem of one wrong call: which factors pushed the bot the wrong way."""
-    if not r.get("factors"):
+    if r["kind"] != "desk_swing" or not r.get("factors"):
         return f"Called {r['label'] or 'a direction'}, market moved {r['ret']:+.1%}."
     f = json.loads(r["factors"])
     wrong_way = sorted(((k, v) for k, v in f.items() if np.sign(v) != np.sign(r["ret"]) and abs(v) > 0.15),
@@ -236,14 +242,14 @@ def _lesson(r) -> str:
     if not wrong_way:
         return f"Called {r['label']}, market moved {r['ret']:+.1%}; no single factor dominated - mostly noise."
     names = ", ".join(k for k, _ in wrong_way)
-    return f"Called {r['label']}, market moved {r['ret']:+.1%}. Misled by: {names}. Their weights shrink if this keeps happening."
+    return f"Called {r['label']}, market moved {r['ret']:+.1%}. Factors pointing the other way included {names}. Active weights are unchanged."
 
 
-def factor_skill(asset: str | None = None, kind: str = "desk_swing") -> list[dict]:
-    df = _frame(asset)
+def factor_skill(asset: str | None = None, kind: str = "desk_swing", *, symbol=None, since=None) -> list[dict]:
+    df = _frame(asset, symbol, since)
     if not len(df):
         return []
-    df = df[(df["resolved"] == 1) & (df["kind"] == kind) & df["factors"].notna() & eligible_forecast(df)]
+    df = df[df["ret"].notna() & (df["resolved"] == 1) & (df["kind"] == kind) & df["factors"].notna() & eligible_forecast(df)]
     if len(df) < 10:
         return []
     F = pd.DataFrame([json.loads(x) for x in df["factors"]], index=df.index)
@@ -253,6 +259,8 @@ def factor_skill(asset: str | None = None, kind: str = "desk_swing") -> list[dic
         if m.sum() < 10 or F.loc[m, col].std() == 0:
             continue
         ic = float(stats.spearmanr(F.loc[m, col], df.loc[m, "ret"]).statistic)
+        if not np.isfinite(ic):
+            continue
         n = int(m.sum())
         out.append({"factor": col, "ic": ic, "n": n, "multiplier": multiplier(ic, n)})
     return sorted(out, key=lambda x: -x["ic"])
@@ -277,3 +285,13 @@ def candidate_weights(asset: str) -> dict:
         return {f["factor"]: f["multiplier"] for f in factor_skill(asset)}
     except Exception:
         return {}
+
+def swing_review(symbol, asset, interval):
+    """Evaluate one trial per symbol without cross-market pooling."""
+    if D.DEMO or asset != 'crypto' or interval != '4h':
+        return None
+    from .controlled_learning import review
+    with _lock:
+        rows = _db().execute(
+            "SELECT observation FROM swing_review_v1 WHERE symbol=? ORDER BY start", (symbol,)).fetchall()
+    return review(json.loads(row[0]) for row in rows)

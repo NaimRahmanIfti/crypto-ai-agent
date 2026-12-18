@@ -25,8 +25,7 @@ import os
 import sys
 import threading
 import time
-import traceback
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer as BaseHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 import hmac
@@ -34,16 +33,18 @@ from http.cookies import SimpleCookie
 
 import requests
 
-from engine import auth
+from engine import auth, privacy
 from engine import data as D
 from engine import journal, markets, news
 from engine.feeds import HUB
 from engine.macro import calendar, crypto_regime, crypto_regime_peek, macro_peek, macro_snapshot
 from engine.agents import paper as paper_mod
-from engine.agents.orchestrator import Desk
+from engine.agents.workspaces import Workspaces
+from engine.agents.config import state_path
+from engine import paper_jobs
 from engine.mtf import matrix as mtf_matrix
 from engine.pipeline import analyze, _analysis_work
-from engine.work_cache import BusyError
+from engine.work_cache import BusyError, WorkCache
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(ROOT, "web")
@@ -73,24 +74,27 @@ def _hash(exts: tuple) -> str:
     return h.hexdigest()[:12]
 
 
-COOKIE = "qa_session"
+PUBLIC_ORIGIN = privacy.deployment_origin(os.environ)
+COOKIE = "__Host-qa_session" if PUBLIC_ORIGIN else "qa_session"
+EXPORTS = os.environ.get("QUANT_PRIVATE_EXPORTS") == "1"
+APP_FILES = {"/", "/index.html", "/app.js", "/charts.js", "/chart-tools.js",
+             "/scene3d.js", "/vendor/three.module.min.js", "/vendor/THREE-LICENSE.txt"}
 PUBLIC_FILES = {"/auth.html", "/auth.js", "/styles.css"}   # what the sign-in pages need, nothing more
 ALLOWED_HOSTS = {"localhost", "127.0.0.1", "::1"} | {h.strip().lower() for h in os.environ.get("ALLOWED_HOSTS", "").split(",") if h.strip()}
 SECURITY_HEADERS = {
-    "Content-Security-Policy": ("default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; "
+    "Content-Security-Policy": ("default-src 'self'; script-src 'self'; object-src 'none'; form-action 'self'; "
                                 "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
                                 "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"),
     "X-Frame-Options": "DENY",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
     "Cross-Origin-Opener-Policy": "same-origin",
-    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
 }
 
 PY_HASH = _hash((".py",))
 WEB_HASH = [_hash((".js", ".html", ".css"))]
 RELOAD_ERROR = [None]
-_mtf_memo: dict = {}
+_mtf_work = WorkCache(capacity=128, workers=4)
 STARTED_AT = time.time()
 
 
@@ -130,6 +134,62 @@ def _clean(o):
     return o
 
 
+class ThreadingHTTPServer(BaseHTTPServer):
+    """Bound accepted work independently of the expensive model worker limit."""
+    request_queue_size = 128
+
+    def __init__(self, *args, **kwargs):
+        self.limit = max(1, min(96, int(os.getenv('QUANT_HTTP_WORKERS', '64'))))
+        self.slots = threading.BoundedSemaphore(self.limit)
+        super().__init__(*args, **kwargs)
+
+    def process_request(self, request, client_address):
+        if not self.slots.acquire(blocking=False):
+            try:
+                request.settimeout(.1)
+                request.sendall(b'HTTP/1.0 503 Service Unavailable\r\nRetry-After: 3\r\n'
+                                b'Connection: close\r\nContent-Length: 0\r\n\r\n')
+            finally:
+                self.shutdown_request(request)
+            return
+        try:
+            request.settimeout(15)
+            super().process_request(request, client_address)
+        except BaseException:
+            self.slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self.slots.release()
+
+
+_encoded = WorkCache(capacity=32, workers=16)
+
+
+def encode_json(obj, gzip_ok):
+    body = json.dumps(_clean(obj), separators=(",", ":")).encode()
+    gz = gzip_ok and len(body) > 1024
+    return (gzip.compress(body, compresslevel=5) if gz else body), gz
+
+
+def analysis_body(result, gzip_ok):
+    # Keep the source alive so its identity cannot be reused for a different result.
+    # Always call analyze first so this optimization cannot extend market freshness.
+    return _encoded.run(('analysis', id(result), gzip_ok), 60,
+                        lambda: (result, encode_json(result, gzip_ok)))[1]
+
+
+def report_body(gzip_ok):
+    st = os.stat(REPORT)
+    def read():
+        with open(REPORT) as f:
+            return encode_json(json.load(f), gzip_ok)
+    return _encoded.run(('report', REPORT, st.st_ino, st.st_mtime_ns, st.st_size, gzip_ok), 60, read)
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=WEB, **kw)
@@ -140,6 +200,9 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Cache-Control", "no-store, must-revalidate")
         for k, v in SECURITY_HEADERS.items():
             self.send_header(k, v)
+        if PUBLIC_ORIGIN:
+            self.send_header("Strict-Transport-Security", "max-age=31536000")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
         super().end_headers()
 
     # ------------------------------------------------------------ auth gate --
@@ -149,14 +212,26 @@ class Handler(SimpleHTTPRequestHandler):
     def _host_ok(self) -> bool:
         """Only answer to our own host names: blocks DNS-rebinding attacks, where a malicious
         site points its own domain at 127.0.0.1 to reach this server from your browser."""
-        host = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]").lower()
-        return host in ALLOWED_HOSTS
+        hosts = self.headers.get_all("Host", [])
+        host = privacy.origin(hosts[0], host=True) if len(hosts)==1 else None
+        if not host:
+            return False
+        if PUBLIC_ORIGIN:
+            if self.path in ("/readyz", "/livez") and host[0] == "127.0.0.1":
+                return True
+            return (hosts[0].lower() == PUBLIC_ORIGIN[8:] and
+                    self.headers.get_all("X-Forwarded-Proto") == ["https"])
+        return host[0] in ALLOWED_HOSTS
 
-    def _origin_ok(self) -> bool:
-        origin = self.headers.get("Origin")
-        if not origin:
-            return True   # same-origin form posts from older browsers; the CSRF token still applies
-        return urlparse(origin).hostname in ALLOWED_HOSTS
+    def _origin_ok(self):
+        origins = self.headers.get_all("Origin", [])
+        if PUBLIC_ORIGIN:
+            return origins == [PUBLIC_ORIGIN]
+        if not origins:
+            return True
+        if len(origins) != 1 or not privacy.origin(origins[0]):
+            return False
+        return origins[0].lower() == self._base().lower()
 
     def _token(self) -> str | None:
         c = SimpleCookie()
@@ -173,7 +248,7 @@ class Handler(SimpleHTTPRequestHandler):
         return self._sess
 
     def _cookie(self, token: str | None) -> str:
-        secure = "; Secure" if (os.environ.get("SECURE_COOKIES") == "1" or self.headers.get("X-Forwarded-Proto") == "https") else ""
+        secure = "; Secure" if PUBLIC_ORIGIN or os.environ.get("SECURE_COOKIES") == "1" else ""
         if token is None:
             return f"{COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict{secure}"
         return f"{COOKIE}={token}; Path=/; Max-Age={auth.SESSION_MAX}; HttpOnly; SameSite=Strict{secure}"
@@ -185,12 +260,17 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
 
     def _body(self) -> dict:
-        n = int(self.headers.get("Content-Length") or 0)
+        lengths = self.headers.get_all("Content-Length", [])
+        if (len(lengths)!=1 or not lengths[0].isascii() or not lengths[0].isdigit()
+                or len(lengths[0])>6 or "Transfer-Encoding" in self.headers
+                or self.headers.get_content_type() != "application/json"):
+            raise auth.AuthError("Expected a JSON request with a valid size.")
+        n = int(lengths[0])
         if n > 16_384:
             raise auth.AuthError("Request too large.")
         try:
             data = json.loads(self.rfile.read(n) or b"{}")
-        except ValueError:
+        except (ValueError, RecursionError):
             raise auth.AuthError("Malformed request.")
         if not isinstance(data, dict):
             raise auth.AuthError("Malformed request.")
@@ -201,9 +281,19 @@ class Handler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def log_message(self, fmt, *args):
-        line = str(args[0]) if args else ""  # args[0] is an HTTPStatus for error logs
-        if "/api/" in line and "/api/quote" not in line:
-            super().log_message(fmt, *args)
+        # Never log raw URLs, query parameters, submitted content or cookies.
+        pass
+
+    def do_HEAD(self):
+        self.send_error(405)
+
+    def list_directory(self, path):
+        self.send_error(404)
+
+    def _internal_error(self, exc):
+        ref = os.urandom(6).hex()
+        print(f"Request {ref} failed ({type(exc).__name__})", file=sys.stderr)
+        return self._json({"error": "Request failed.", "reference": ref}, 500)
 
     def log_error(self, fmt, *args):
         pass  # 404s for optional files (favicon, local three.js) are expected - keep the console clean
@@ -215,10 +305,13 @@ class Handler(SimpleHTTPRequestHandler):
             pass  # the browser navigated away mid-response; nothing to do
 
     def _json(self, obj, code=200, cookie: str | None = None):
-        body = json.dumps(_clean(obj), separators=(",", ":")).encode()
-        gz = "gzip" in self.headers.get("Accept-Encoding", "") and len(body) > 1024
-        if gz:
-            body = gzip.compress(body, compresslevel=5)
+        return self._send_json(encode_json(obj, self._accept_gzip()), code, cookie)
+
+    def _accept_gzip(self):
+        return 'gzip' in self.headers.get('Accept-Encoding', '')
+
+    def _send_json(self, encoded, code=200, cookie=None):
+        body, gz = encoded
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
         if cookie:
@@ -238,6 +331,19 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json({"error": "Unknown host."}, 421)
         url = urlparse(self.path)
         q = {k: v[0] for k, v in parse_qs(url.query).items()}
+        if url.path == "/livez":
+            return self._json({"alive": True})
+        if url.path == "/readyz":
+            try:
+                ready = auth.has_users() and os.access(os.path.dirname(auth.db_path()), os.W_OK)
+                if ready and "QUANT_PAPER_DSN_FILE" in os.environ:
+                    from engine.agents.pg_paper import connect, verify_role
+                    with connect() as db:
+                        verify_role(db)
+                    ready = not D.DEMO
+            except Exception:
+                ready = False
+            return self._json({"ready": ready}, 200 if ready else 503)
         # ---- public: only what's needed to sign in, accept an invite or set up the first admin
         if url.path in ("/login", "/setup", "/accept"):
             return self._serve_auth_page()
@@ -246,8 +352,7 @@ class Handler(SimpleHTTPRequestHandler):
         if url.path == "/api/auth/status":
             return self._json({"needs_setup": not auth.has_users(), "signed_in": bool(self._session())})
         if url.path == "/api/auth/invite_info":
-            info = auth.invite_info(q.get("token", ""))
-            return self._json({"valid": bool(info), **({"email": info["email"], "purpose": info["purpose"]} if info else {})})
+            return self._json({"valid": False}, 405)
         # ---- everything else needs a signed-in, invited user
         sess = self._session()
         if not sess:
@@ -256,10 +361,14 @@ class Handler(SimpleHTTPRequestHandler):
             return self._redirect("/setup" if not auth.has_users() else "/login")
         user, csrf = sess
         if not url.path.startswith("/api/"):
+            if url.path not in APP_FILES:
+                return self._json({"error": "not found"}, 404)
             return super().do_GET()
         try:
+            if url.path in ("/api/health", "/api/performance") and user["role"] != "admin":
+                raise auth.AuthError("Administrator access required.")
             if url.path == "/api/auth/me":
-                return self._json({"user": auth.public(user), "csrf": csrf})
+                return self._json({"user": auth.public(user), "csrf": csrf, "exports": EXPORTS, "admin_mfa": bool(PUBLIC_ORIGIN)})
             if url.path == "/api/auth/people":
                 return self._json(auth.list_people(user))
             if url.path == "/api/auth/audit":
@@ -276,12 +385,18 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json({"started_at": STARTED_AT, "py": PY_HASH, "web": WEB_HASH[0],
                                    "reload_error": RELOAD_ERROR[0]})
             if url.path == "/api/performance":
-                return self._json({"analysis": _analysis_work.status()})
+                return self._json({"analysis": _analysis_work.status(), "mtf": _mtf_work.status(),
+                                   "encoding": _encoded.status(), "providers": D.provider_status()})
             if url.path == "/api/health":
                 return self._json(D.health())
+            if url.path == '/api/forward/health':
+                from engine.forward_worker import health
+                return self._json(health())
             if url.path == '/api/forward':
                 from engine.validation import forward_report
-                return self._json(forward_report(repetitions=200))
+                report = forward_report(repetitions=200)
+                report.pop("storage", None)
+                return self._json(report)
             if url.path == '/api/news/evidence':
                 from engine.news import evidence_report
                 return self._json(evidence_report())
@@ -308,25 +423,28 @@ class Handler(SimpleHTTPRequestHandler):
                 if topic not in news.FEEDS:
                     return self._json({"error": f"Topic must be one of {', '.join(news.FEEDS)}."}, 400)
                 return self._json(news.feed(topic))
+            if url.path in ("/api/agents", "/api/paper", "/api/agents/navigate"):
+                desk = WORKSPACES.for_user(user)
             if url.path == "/api/agents":
-                st = {k: v for k, v in DESK.state.items() if k != "last"}
-                return self._json({"roster": DESK.roster(), "state": st, "result": DESK.state["last"],
-                                   "rung": DESK_RUNG[-20:], "rules": agent_rules()})
+                st = {k: v for k, v in desk.state.items() if k != "last"}
+                return self._json({"roster": desk.roster(), "state": st, "result": desk.state["last"],
+                                   "rung": desk.rung[-20:], "rules": agent_rules()})
             if url.path == "/api/paper":
-                return self._json(DESK.paper.stats() | {"desk": {k: v for k, v in DESK.state.items() if k != "last"},
+                return self._json(desk.paper.stats() | {"scheduler_enabled": PAPER_SCHEDULER and JOBS is not None,
+                                                        "scan_job": JOBS.status(desk.owner_key) if JOBS else None,
+                                                        "desk": {k: v for k, v in desk.state.items() if k != "last"},
                                                         "every_minutes": agent_rules()["paper_every_minutes"],
                                                         "market_open": paper_mod.market_open()})
-            if url.path in ("/api/agents/run", "/api/agents/thesis", "/api/paper/auto", "/api/paper/check"):
+            if url.path in ("/api/agents/run", "/api/agents/thesis", "/api/paper/auto", "/api/paper/check", "/api/paper/acknowledge"):
                 return self._json({"error": "Use POST for actions that change data."}, 405)
             if url.path == "/api/agents/navigate":
-                return self._json(DESK.agents["navigator"].route(q.get("q", "")[:200]))
+                return self._json(desk.agents["navigator"].route(q.get("q", "")[:200]))
             if url.path == "/api/journal":
                 since = journal.policy_since() if q.get("since") == "rules" else None
                 return self._json(journal.track_record(q.get("asset") or None, (q.get("symbol") or "").upper() or None, since))
             if url.path == "/api/report":
                 if os.path.exists(REPORT):
-                    with open(REPORT) as f:
-                        return self._json(json.load(f))
+                    return self._send_json(report_body(self._accept_gzip()))
                 return self._json({"error": "No universe scan yet. Run: python3 scripts/evaluate.py"}, 404)
             asset = q.get("asset", "crypto")
             symbol = q.get("symbol", "BTC").upper()
@@ -337,17 +455,16 @@ class Handler(SimpleHTTPRequestHandler):
                 if interval not in INTERVALS[asset]:
                     return self._json({"error": f"Interval must be one of {', '.join(INTERVALS[asset])}."}, 400)
                 horizon = max(1, min(20, int(q.get("horizon", 1))))
-                return self._json(analyze(symbol, asset, interval, horizon))
+                result = analyze(symbol, asset, interval, horizon)
+                return self._send_json(analysis_body(result, self._accept_gzip()))
             if url.path == "/api/mtf":  # timeframe table refreshes every minute without re-running the model
-                hit = _mtf_memo.get((symbol, asset))
-                if hit and time.time() - hit[0] < 20:
-                    return self._json(hit[1])
-                m = mtf_matrix(symbol, asset)
-                _mtf_memo[(symbol, asset)] = (time.time(), m)
-                return self._json(m)
+                return self._json(_mtf_work.run(
+                    (symbol, asset, D.DEMO, int(time.time() // 60)), 20, lambda: mtf_matrix(symbol, asset)))
             if url.path == "/api/quote":
                 return self._json(D.quote(D.Instrument(symbol, asset, "1d")))
             return self._json({"error": "not found"}, 404)
+        except auth.AuthError as e:
+            return self._json({"error": str(e)}, 403)
         except BusyError as e:
             self.send_response(503)
             self.send_header("Retry-After", "3")
@@ -356,14 +473,16 @@ class Handler(SimpleHTTPRequestHandler):
             self.wfile.write(json.dumps({"error": str(e)}).encode())
             return
         except D.DataError as e:
-            return self._json({"error": f"Market data unavailable: {e}"}, 502)
+            message = "Market data unavailable. Retry shortly." if PUBLIC_ORIGIN else f"Market data unavailable: {e}"
+            return self._json({"error": message}, 502)
         except (BrokenPipeError, ConnectionResetError):
             return
         except requests.RequestException as e:  # any network call that slipped past DataError
+            if PUBLIC_ORIGIN:
+                return self._json({"error": "Market provider unavailable."}, 502)
             return self._json({"error": str(D.net_error(str(getattr(e.request, "url", "") or "data source"), e))}, 502)
         except Exception as e:
-            traceback.print_exc()
-            return self._json({"error": f"{type(e).__name__}: {e}"}, 500)
+            return self._internal_error(e)
 
     def do_POST(self):
         if not self._host_ok():
@@ -373,16 +492,30 @@ class Handler(SimpleHTTPRequestHandler):
         path, ip = urlparse(self.path).path, self._client_ip()
         try:
             b = self._body()
+            if path.startswith('/api/auth/') or path == '/api/paper/export':
+                for key, value in b.items():
+                    expected = {"user_id": int, "disabled": bool}.get(key, str)
+                    if type(value) is not expected or (expected is int and not 0 < value < 2**63):
+                        raise auth.AuthError("Invalid account request.")
+            if path == "/api/auth/invite_info":
+                info = auth.invite_info(b.get("token", ""))
+                return self._json({"valid": bool(info), **({"email": info["email"], "purpose": info["purpose"]} if info else {})})
             # ---- public: sign in, accept an invite, create the first admin
             if path == "/api/auth/login":
                 tok, user = auth.login(b.get("email", ""), b.get("password", ""), ip,
                                        self.headers.get("User-Agent", ""), b.get("code", ""))
                 return self._json({"user": auth.public(user)}, cookie=self._cookie(tok))
             if path == "/api/auth/setup":
+                if PUBLIC_ORIGIN:
+                    return self._json({"error":"Local setup only."}, 403)
                 auth.create_first_admin(b.get("token", ""), b.get("email", ""), b.get("name", ""), b.get("password", ""), ip)
                 tok, user = auth.login(b.get("email", ""), b.get("password", ""), ip, self.headers.get("User-Agent", ""))
                 return self._json({"user": auth.public(user)}, cookie=self._cookie(tok))
             if path == "/api/auth/accept":
+                if PUBLIC_ORIGIN:
+                    info = auth.invite_info(b.get("token",""))
+                    if info and info["purpose"] == "invite" and info["role"] == "admin":
+                        raise auth.AuthError("Administrator enrollment is local only.")
                 u = auth.accept_invite(b.get("token", ""), b.get("name", ""), b.get("password", ""), ip)
                 if u.get("totp"):
                     return self._json({"user": auth.public(u), "next": "/login"})
@@ -394,23 +527,39 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json({"error": "Sign in required.", "signin": True}, 401)
             user, csrf = sess
             sent = self.headers.get("X-CSRF-Token") or ""
-            if not hmac.compare_digest(sent, csrf):
+            if not sent.isascii() or not hmac.compare_digest(sent, csrf):
+                auth.audit("csrf_denied", user["email"], ip)
                 return self._json({"error": "Missing or wrong security token. Reload the page."}, 403)
+            if path == "/api/paper/export":
+                if not EXPORTS or set(b) - {"password", "code"} or "?" in self.path:
+                    auth.audit("export_denied", user["email"], ip)
+                    return self._json({"error":"Export unavailable or invalid request."}, 403)
+                auth.require_recent_credentials(user, b.get("password",""), b.get("code",""), ip)
+                result = privacy.paper_export(WORKSPACES.for_user(user).paper)
+                if not auth.session(self._token()):
+                    return self._json({"error":"Sign in again.", "signin":True}, 401)
+                auth.audit("paper_export", user["email"], ip, f"rows={len(result['trades'])}")
+                return self._json(result)
             if path == "/api/auth/logout":
                 auth.logout(self._token(), ip)
                 return self._json({"ok": True}, cookie=self._cookie(None))
             if path == "/api/auth/password":
-                auth.change_password(user, b.get("old", ""), b.get("new", ""), ip)
+                auth.change_password(user, b.get("old", ""), b.get("new", ""), ip, b.get("code", ""))
                 return self._json({"ok": True, "note": "Password changed. Sign in again on every device."}, cookie=self._cookie(None))
             if path == "/api/auth/2fa/begin":
-                return self._json(auth.totp_begin(user))
+                auth.require_recent_credentials(user, b.get("password",""), "", ip, password_only=True)
+                return self._json(auth.totp_begin(user, self._token()))
             if path == "/api/auth/2fa/enable":
-                auth.totp_enable(user, b.get("secret", ""), b.get("code", ""), ip)
-                return self._json({"ok": True})
+                auth.totp_enable(user, self._token(), b.get("secret", ""), b.get("code", ""), ip)
+                return self._json({"ok": True}, cookie=self._cookie(None))
             if path == "/api/auth/2fa/disable":
-                auth.totp_disable(user, b.get("password", ""), ip)
-                return self._json({"ok": True})
+                if PUBLIC_ORIGIN and user["role"]=="admin":
+                    raise auth.AuthError("Administrators must keep two-step sign-in enabled.")
+                auth.totp_disable(user, b.get("password", ""), b.get("code",""), ip)
+                return self._json({"ok": True}, cookie=self._cookie(None))
             if path == "/api/auth/invite":
+                if PUBLIC_ORIGIN and b.get("role") == "admin":
+                    raise auth.AuthError("Provision administrators locally before deployment.")
                 tok = auth.create_invite(user, b.get("email", ""), b.get("role", "member"), ip)
                 return self._json({"link": f"{self._base()}/accept#token={tok}", "expires_days": auth.INVITE_TTL // 86400})
             if path == "/api/auth/reset":
@@ -420,13 +569,25 @@ class Handler(SimpleHTTPRequestHandler):
                 auth.revoke_invite(user, b.get("email", ""), ip)
                 return self._json({"ok": True})
             if path == "/api/auth/disable":
+                if "disabled" not in b:
+                    raise auth.AuthError("Choose whether to disable the account.")
+                if PUBLIC_ORIGIN and b.get("disabled") is False:
+                    target = auth.user_by_id(b.get("user_id", 0))
+                    if target and target["role"] == "admin" and not target["totp"]:
+                        raise auth.AuthError("Enroll this administrator locally first.")
                 auth.set_disabled(user, int(b.get("user_id", 0)), bool(b.get("disabled", True)), ip)
                 return self._json({"ok": True})
+            if path in ("/api/agents/run", "/api/agents/thesis", "/api/paper/auto", "/api/paper/check", "/api/paper/acknowledge"):
+                desk = WORKSPACES.for_user(user)
             if path == "/api/agents/run":
                 asset = b.get("asset", "crypto")
                 if asset not in INTERVALS:
                     return self._json({"error": "Unknown asset class."}, 400)
-                started = DESK.run_async(asset=asset, size="all" if b.get("size") == "all" else "popular")
+                token, uid = self._token(), user["id"]
+                def authorized():
+                    current = auth.session(token)
+                    return current is not None and current[0]["id"] == uid
+                started = desk.run_async(guard=authorized, asset=asset, size="all" if b.get("size") == "all" else "popular")
                 return self._json({"started": started, "note": None if started else "The desk is already running."})
             if path == "/api/agents/thesis":
                 try:
@@ -435,19 +596,31 @@ class Handler(SimpleHTTPRequestHandler):
                     return self._json({"error": "Enter a price."}, 400)
                 try:
                     if b.get("action") == "open":
-                        return self._json(DESK.memory.open(str(b.get("id", "")), price, float(b.get("qty") or 0)))
+                        return self._json(desk.memory.open(str(b.get("id", "")), price, float(b.get("qty") or 0)))
                     if b.get("action") == "close":
-                        return self._json(DESK.memory.close(str(b.get("id", "")), price))
+                        return self._json(desk.memory.close(str(b.get("id", "")), price))
                 except ValueError as e:
                     return self._json({"error": str(e)}, 400)
                 return self._json({"error": "action must be open or close"}, 400)
+            if path == "/api/paper/acknowledge":
+                at = b.get("scheduled_at")
+                if not JOBS or type(at) is not int or at % 60 or not (0 <= at < 10**12):
+                    return self._json({"error": "Choose a blocked scheduled scan."}, 400)
+                if not JOBS.acknowledge(desk.owner_key, at // 60):
+                    return self._json({"error": "Scan is no longer awaiting review."}, 409)
+                return self._json({"acknowledged": True})
             if path == "/api/paper/auto":
-                DESK.paper.set_setting("auto", bool(b.get("on")))
-                return self._json({"auto": DESK.paper.setting("auto", True)})
+                if not isinstance(b.get("on"), bool):
+                    return self._json({"error": "Use true or false for auto entry."}, 400)
+                desk.paper.set_setting("auto", b["on"])
+                auth.audit("paper_auto_changed", user["email"], ip, "on" if b["on"] else "off")
+                return self._json({"auto": desk.paper.setting("auto", False)})
             if path == "/api/paper/check":
-                closed = DESK.paper.check()
+                closed = desk.paper.check()
                 return self._json({"closed": len(closed)})
             return self._json({"error": "not found"}, 404)
+        except BusyError as e:
+            return self._json({"error": str(e)}, 503)
         except auth.NeedCode as e:
             return self._json({"error": str(e), "need_code": True}, 401)
         except auth.AuthError as e:
@@ -455,11 +628,12 @@ class Handler(SimpleHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             return
         except Exception as e:
-            traceback.print_exc()
-            return self._json({"error": f"{type(e).__name__}"}, 500)
+            return self._internal_error(e)
 
     def _base(self) -> str:
-        proto = "https" if self.headers.get("X-Forwarded-Proto") == "https" else "http"
+        if PUBLIC_ORIGIN:
+            return PUBLIC_ORIGIN
+        proto = "http"
         return f"{proto}://{self.headers.get('Host', 'localhost')}"
 
 
@@ -474,11 +648,12 @@ def warm_up():
         try:
             analyze(sym, asset, "1d", 1)
         except Exception as e:
-            print(f"warm-up {sym}: {e}")
+            print(f"warm-up {sym}: {type(e).__name__}")
 
 
-DESK = Desk()
-DESK_RUNG: list = []
+WORKSPACES = Workspaces()
+JOBS = None
+PAPER_SCHEDULER = os.environ.get("QUANT_PAPER_AUTOSTART", "0") == "1"
 
 
 def agent_rules() -> dict:
@@ -486,63 +661,106 @@ def agent_rules() -> dict:
     return load()
 
 
+def _each_desk(label, action):
+    """Keep a failing account from interrupting other accounts or leaking their data."""
+    try:
+        for desk in WORKSPACES.active():
+            try:
+                action(desk)
+            except Exception as exc:
+                print(f"{label} failed: {type(exc).__name__}", flush=True)
+    except Exception as exc:
+        print(f"Workspace scan failed: {type(exc).__name__}", flush=True)
+
+
+def _check_alerts(desk):
+    desk.rung.extend(desk.agents["alerts"].check())
+    del desk.rung[:-20]
+
+
 def alerts_loop():
-    """The Alerts agent checks every pending stop/target once a minute; each rings once."""
     time.sleep(30)
     while True:
-        try:
-            for r in DESK.agents["alerts"].check():
-                DESK_RUNG.append(r)
-                print(f"ALERT: {r['symbol']} hit its {r['kind']} ({r['level']:,.4g}) at {r['rang']['price']:,.4g}", flush=True)
-        except Exception as e:
-            print(f"alerts: {e}", flush=True)
+        _each_desk("alerts", _check_alerts)
         time.sleep(60)
+
+
+def _scan_paper(desk):
+    if not desk.paper.setting("auto", False):
+        return
+    every = max(15, agent_rules()["paper_every_minutes"]) * 60
+    for asset in ("crypto", "stock"):
+        if asset == "stock" and not paper_mod.market_open():
+            continue
+        previous = desk.paper.setting("scan_at_" + asset, 0)
+        if time.time() - previous >= every:
+            if desk.run_now(asset=asset, size="popular"):
+                if desk.state["error"]:
+                    raise RuntimeError("Incomplete full scan")
+                completed = time.time()
+                desk.paper.set_setting("scan_at_" + asset, completed)
+                desk.paper.set_setting("last_run", {"asset": asset, "at": completed})
+        else:
+            if desk.run_fast(asset) is not None and desk.state["error"]:
+                raise RuntimeError("Incomplete fast scan")
 
 
 def paper_loop():
-    """Paper entry scans: check the scalp lane after a 60-second pause; every
-    paper_every_minutes run the full desk. Position management runs separately.
-    Crypto always, stocks while the US market is open. Nothing here can place a real order."""
+    """Run opted-in simulated entries separately from open position management."""
     time.sleep(15)
-    last_run = {"crypto": 0.0, "stock": 0.0}
     while True:
-        try:
-            every = max(15, agent_rules()["paper_every_minutes"]) * 60
-            if DESK.paper.setting("auto", True):
-                for asset in ("crypto", "stock"):
-                    if asset == "stock" and not paper_mod.market_open():
-                        continue
-                    if time.time() - last_run[asset] >= every:
-                        if DESK.run_now(asset=asset, size="popular"):   # full desk: daily swings, 4h, pairs, scalps
-                            last_run[asset] = time.time()
-                            DESK.paper.set_setting("last_run", {"asset": asset, "at": last_run[asset]})
-                            print(f"paper: desk ran on {asset}; ideas gated and paper-traded", flush=True)
-                    else:
-                        n = DESK.run_fast(asset)                         # scalp lane: 1m, 3m, 5m, 15m
-                        if n:
-                            print(f"paper: scalp scan on {asset} opened {n} demo trade(s)", flush=True)
-        except Exception as e:
-            print(f"paper: {type(e).__name__}: {e}", flush=True)
+        _each_desk("paper scheduling", lambda desk: JOBS.schedule(desk.owner_key)
+                   if desk.paper.setting("auto", False) else None)
         time.sleep(60)
 
 
-def paper_management_loop():
-    """Manage existing positions independently of expensive signal scans."""
+def process_scan(queue, registry):
+    job = queue.claim()
+    if not job:
+        return False
+    key = job[0]
+    if not queue.start(job):
+        return True
+    result = "review"
+    try:
+        if key not in auth.active_desk_keys():
+            raise paper_jobs.Cancelled()
+        desk = registry._open(key)
+
+        def authorized():
+            return (queue.valid(job) and key in auth.active_desk_keys()
+                    and desk.paper.setting("auto", False))
+
+        with paper_jobs.permission(authorized):
+            _scan_paper(desk)
+        result = "done"
+    except paper_jobs.Cancelled:
+        result = "cancelled"
+    finally:
+        queue.finish(job, result)
+    return True
+
+
+def scan_worker():
     while True:
         try:
-            DESK.paper.check()
-        except Exception as e:
-            print(f"paper management: {type(e).__name__}: {e}", flush=True)
+            if process_scan(JOBS, WORKSPACES):
+                continue
+        except Exception as exc:
+            print(f"Paper worker error: {type(exc).__name__}", flush=True)
+        time.sleep(2)
+
+
+def paper_management_loop():
+    while True:
+        _each_desk("paper management", lambda desk: desk.paper.check())
         time.sleep(10)
 
 
 def equity_loop():
-    """Persist actual marks; missed buckets stay missing, never interpolated."""
+    """Persist actual marks. Missed buckets stay missing."""
     while True:
-        try:
-            DESK.paper.mark_equity()
-        except Exception as e:
-            print(f"paper equity: {type(e).__name__}: {e}", flush=True)
+        _each_desk("paper equity", lambda desk: desk.paper.mark_equity())
         interval = max(10, agent_rules()['equity_mark_seconds'])
         time.sleep(max(1, interval - time.time() % interval))
 
@@ -557,7 +775,7 @@ def resolver_loop():
             if n:
                 print(f"journal: resolved {n} predictions")
         except Exception as e:
-            print(f"journal resolver: {e}")
+            print(f"journal resolver: {type(e).__name__}")
         time.sleep(1200)
 
 
@@ -565,13 +783,19 @@ def _try(fn):
     try:
         fn()
     except Exception as e:
-        print(f"warm-up {fn.__name__}: {e}")
+        print(f"warm-up {fn.__name__}: {type(e).__name__}")
 
 
 if __name__ == "__main__":
+    os.umask(0o077)
+    if PUBLIC_ORIGIN:
+        auth.check_deployment()
+    container = os.environ.get("QUANT_CONTAINER") == "1"
+    if container and not auth.has_users():
+        sys.exit("Create an administrator with scripts/admin.py create before starting the container.")
     port = int(os.environ.get("PORT", 8000))
     try:
-        srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+        srv = ThreadingHTTPServer(("0.0.0.0" if container else "127.0.0.1", port), Handler)
     except OSError as e:
         if e.errno in (errno.EADDRINUSE, 48, 98):
             print(f"\nPort {port} is already in use - an older server is probably still running.\n"
@@ -579,7 +803,7 @@ if __name__ == "__main__":
             sys.exit(1)
         raise
     print(f"Quant AI Terminal -> http://localhost:{port}" + ("   [SYNTHETIC DEMO DATA]" if D.DEMO else ""))
-    setup = auth.new_setup_token()
+    setup = None if container else auth.new_setup_token()
     if setup:
         # Only someone who can see this terminal can claim the app: that is the trust anchor.
         print(f"\nNo admin account yet. Create it with this one-time link (valid {auth.SETUP_TTL // 60} minutes):\n"
@@ -591,10 +815,13 @@ if __name__ == "__main__":
         HUB.start()
     threading.Thread(target=warm_up, daemon=True).start()
     markets.start_scanner()
-    threading.Thread(target=code_watcher, daemon=True).start()
+    if not container and not PUBLIC_ORIGIN:
+        threading.Thread(target=code_watcher, daemon=True).start()
     threading.Thread(target=alerts_loop, daemon=True).start()
     threading.Thread(target=resolver_loop, daemon=True).start()
-    if os.environ.get('QUANT_PAPER_AUTOSTART', '1') == '1':
+    if PAPER_SCHEDULER:
+        JOBS = paper_jobs.ScanQueue(state_path("scheduler.db"))
+        threading.Thread(target=scan_worker, daemon=True).start()
         threading.Thread(target=paper_management_loop, daemon=True).start()
         threading.Thread(target=equity_loop, daemon=True).start()
         threading.Thread(target=paper_loop, daemon=True).start()

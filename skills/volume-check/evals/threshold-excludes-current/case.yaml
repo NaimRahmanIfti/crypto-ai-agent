@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: threshold-excludes-current
+expected_outcome: |
+  Evidence-grounded assessment of the supplied synthetic closed-candle snapshot; reject invalid or ambiguous confirmation.
+  Expected implementation fields: {"status": "REVIEW", "relative_volume": 1.5, "lookback": 20}
+context:
+  scaffold_script: place-files.sh

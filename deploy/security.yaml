@@ -1,0 +1,12 @@
+services:
+  web:
+    environment:
+      QUANT_MFA_KEY_FILE: /run/secrets/mfa_key
+    secrets: [mfa_key]
+  maintenance:
+    environment:
+      QUANT_MFA_KEY_FILE: /run/secrets/mfa_key
+    secrets: [mfa_key]
+secrets:
+  mfa_key:
+    file: ${QUANT_MFA_KEY_PATH:?Set the absolute private key path outside the checkout}

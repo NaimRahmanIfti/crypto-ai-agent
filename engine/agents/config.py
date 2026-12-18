@@ -25,6 +25,11 @@ DEFAULTS = {
     "max_asset_exposure_pct": 90,
     "max_symbol_exposure_pct": 20,
     "block_opposing_positions": True,
+    "max_drawdown_pct": 8,
+    "max_horizon_vol_pct": 1,
+    "correlation_threshold": 0.75,
+    "max_correlated_exposure_pct": 50,
+    "entry_cost_multiplier": 1.5,
     "budget": 10_000,                 # money set aside for trading, in dollars
     "max_loss_per_trade": 100,        # 1% of the budget: the most one trade may lose at its stop
     "max_position_pct": 20,           # no single position larger than this share of the budget
@@ -61,6 +66,9 @@ def state_path(*parts: str) -> str:
     """Where agents keep their files. Demo mode (synthetic prices) writes to state/demo/ so
     fake trades can never mix with the user's real theses, tickets or alerts."""
     from .. import data as D
-    p = os.path.join(STATE, "demo" if D.DEMO else "", *parts)
+    root = STATE
+    if parts and parts[0] in {"validation.db", "forward.lock", "forward-health.json"}:
+        root = os.environ.get("QUANT_FORWARD_DIR") or STATE
+    p = os.path.join(root, "demo" if D.DEMO else "", *parts)
     os.makedirs(os.path.dirname(p), exist_ok=True)
     return p
