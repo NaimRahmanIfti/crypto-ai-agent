@@ -398,6 +398,28 @@ def freshness(asset: str, interval: str, bar_ts: float, now: float | None = None
             "missing_bars": int(max(0, age - (allowance - bar)) // bar) if age >= allowance else 0}
 
 
+# Separate equity and ETF namespaces. This feed supplies daily history only.
+_ETFS = frozenset(STOCK_ALL[STOCK_ALL.index("DIA"):]) | {"SPY", "QQQ"}
+
+
+def _stockanalysis(symbol: str, interval: str, bars: int) -> pd.DataFrame:
+    if interval != "1d":
+        raise DataError("Stock Analysis only supplies daily history here")
+    from urllib.parse import quote
+    kind = "e" if symbol in _ETFS else "s"
+    url = f"https://api.stockanalysis.com/api/symbol/{kind}/{quote(symbol, safe='')}/history"
+    payload = _get(url, {"range": "5Y"}, timeout=7)
+    if not isinstance(payload, dict) or payload.get("status") != 200 or not isinstance(payload.get("data"), list):
+        raise DataError("Stock Analysis history unavailable")
+    frame = pd.DataFrame(payload["data"])
+    if not {"t", "o", "h", "l", "c", "v"}.issubset(frame.columns):
+        raise DataError("Incomplete Stock Analysis history")
+    # Keep OHLC on the same price basis. 'a' is the dividend-adjusted close.
+    frame.index = pd.to_datetime(frame["t"], format="%Y-%m-%d", utc=True)
+    frame = frame.rename(columns=dict(o="open", h="high", l="low", c="close", v="volume"))
+    return _drop_open_session(_finish(frame)).tail(bars)
+
+
 def _nasdaq(symbol: str, interval: str, bars: int) -> pd.DataFrame:
     """Nasdaq.com public historical API (no key). ~10y of daily, split-adjusted
     (not dividend-adjusted) bars. Stocks and ETFs use different asset classes."""
@@ -429,9 +451,9 @@ def _nasdaq(symbol: str, interval: str, bars: int) -> pd.DataFrame:
 
 PROVIDERS = {
     "crypto": [("binance", _binance), ("coinbase", _coinbase), ("kraken", _kraken)],
-    # Nasdaq first: fast and not rate-limited. It is split- but not dividend-adjusted
+    # Daily sources are split- but not dividend-adjusted
     # (ex-dividend days show a small artificial drop). Yahoo serves 1h bars and is the backup.
-    "stock": [("nasdaq", _nasdaq), ("yahoo", _yahoo)],
+    "stock": [("Stock Analysis", _stockanalysis), ("nasdaq", _nasdaq), ("yahoo", _yahoo)],
 }
 
 

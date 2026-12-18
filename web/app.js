@@ -276,10 +276,44 @@ function watchSignal(d, seq) {
   };
   expire();
 }
+let analysisError = '';
+function updateAnalysisNotice() {
+  const v = document.querySelector('#views button.on')?.dataset.view;
+  $('analysisNotice').hidden = !analysisError || !['overview','why','timeframes','lab','record'].includes(v);
+  $('analysisMessage').textContent = analysisError;
+}
+$('retryAnalysis').onclick = () => load();
+
+function renderReplay(d) {
+  const rows = d?.backtest?.trades?.slice(-5).reverse() || [];
+  $('replayLabel').textContent = d ? `${d.symbol} · ${d.interval} · ${d.provider}` : 'No verified chart';
+  const stamp = t => new Date(t * 1000).toISOString().slice(0, d.interval === '1d' ? 10 : 16).replace('T',' ');
+  $('replayTable').innerHTML = rows.length
+    ? '<thead><tr><th>Side</th><th>Entry (UTC)</th><th>Price</th><th>Exit (UTC)</th><th>Price</th><th>Gross move</th></tr></thead><tbody>' +
+      rows.map(t => `<tr><td>${esc(t.side)}</td><td>${stamp(t.entry_t)}</td><td>${money(t.entry)}</td><td>${stamp(t.exit_t)}</td><td>${money(t.exit)}</td><td class="${t.ret >= 0 ? 'up' : 'down'}">${pct(t.ret)}</td></tr>`).join('') + '</tbody>'
+    : '<tr><td>' + (d ? 'No completed trend trades in this window.' : 'Load a verified chart to view the historical replay.') + '</td></tr>';
+}
+
 async function load() {
+  analysisError = '';
+  updateAnalysisNotice();
+  renderReplay(null);
+  loadMacro();
   clearTimeout(expiryTimer);
   const seq = ++loadSeq;
   renderControls();
+  if (state.last && (state.last.symbol !== state.symbol || state.last.asset_class !== state.asset ||
+      state.last.interval !== state.interval || state.last.horizon !== state.horizon)) {
+    state.last = null;
+    currentQuote = null;
+    showError('Loading verified candles…');
+    analysisError = '';
+    updateAnalysisNotice();
+    $('action').textContent = 'Loading';
+    $('reason').textContent = 'Checking closed candles…';
+    $('summary').textContent = 'Preparing the reasons for this market…';
+    $('liquidityEvidence').textContent = 'Checking closed candles and volume…';
+  }
   loading(true, `Training on ${state.symbol} ${state.interval}`);
   setStatus('computing');
   if (!intro.done) intro.step(0.45, `Training walk-forward models on ${state.symbol}`);
@@ -304,7 +338,6 @@ async function load() {
   } finally {
     if (seq === loadSeq) { loading(false); intro.finish(); }
   }
-  loadMacro();
 }
 
 // Clear every panel so a failed load never leaves another market's numbers on screen.
@@ -323,8 +356,13 @@ function showError(msg) {
   ['mtfVerdict', 'learnSummary'].forEach(id => $(id).textContent = '');
   $('verdict').textContent = '—';
   drawChart([], []);
-  $('liquidityEvidence').textContent = 'Checking closed candles and volume…';
-  $('evidenceNews').textContent = 'Waiting for dated news evidence.';
+  analysisError = `${state.symbol} · ${state.interval} — No verified candles. Reasons, timeframe signals and model results are paused. ${hint || 'Retry or choose another market.'}`;
+  updateAnalysisNotice();
+  renderReplay(null);
+  $('summary').textContent = 'Analysis paused until verified prices return.';
+  $('whyTakeaways').replaceChildren();
+  $('liquidityEvidence').textContent = 'Liquidity review unavailable without closed candles.';
+  $('evidenceNews').textContent = 'No news assessment for this request.';
   ['calib', 'equity'].forEach(id => { const c = $(id); c.getContext('2d').clearRect(0, 0, c.width, c.height); });
 }
 
@@ -398,6 +436,7 @@ function render(d) {
   const maxI = Math.max(...d.features.map(f => f.importance));
   $('features').innerHTML = d.features.slice(0, 10).map(f => `<div class="bar"><span>${f.feature.replace(/_/g, ' ')}</span><div class="track"><div class="fill" style="width:${f.importance / maxI * 100}%"></div></div><span>${pct(f.importance, 1)}</span></div>`).join('');
 
+  renderReplay(d);
   renderDesk(d.analysis, d.last_price);
   renderMtf(d.mtf);
   renderLearning(d);
@@ -487,13 +526,18 @@ async function pollMacro(key) {
   try {
     const [m, c] = await Promise.all([api('/api/macro', 20000),
       key === 'crypto' ? api('/api/crypto_regime', 20000).catch(() => null) : null]);
+    if (key !== state.asset) return;
     renderMacro(m, c);
     const pending = m.building || (key === 'crypto' && c && c.building);
-    if (pending && ++macroTries < 60) {
+    if (pending && ++macroTries >= 60) {
+      macroLoadedFor = null;
+      $('macroTag').textContent = 'Still waiting · reopen Economy to retry';
+    } else if (pending) {
       $('macroTag').textContent = `collecting data${'.'.repeat(1 + (macroTries % 3))}`;
       macroTimer = setTimeout(() => pollMacro(key), 4000);
     }
   } catch (e) {
+    if (key !== state.asset) return;
     macroLoadedFor = null;
     $('macroTag').textContent = 'unavailable';
     $('macroSummary').textContent = `World-economy data could not be loaded (${e.message}). It retries on the next market switch.`;
@@ -887,7 +931,9 @@ function setView(v, push = true) {
   document.querySelectorAll('main [data-view]').forEach(s => s.classList.toggle('show', s.dataset.view === v));
   if (push && location.hash !== `#${v}`) history.replaceState(null, '', `#${v}`);
   // Canvases can't be measured while hidden: redraw charts once their view is visible.
-  if ((v === 'overview' || v === 'lab') && state.last) requestAnimationFrame(() => render(state.last));
+  if ((v === 'overview' || v === 'lab') && state.last) requestAnimationFrame(() => { if (state.last) render(state.last); });
+  updateAnalysisNotice();
+  if (v === 'economy' && state.universe) { macroLoadedFor = null; loadMacro(); }
   if (v === 'agents') loadDesk();
   if (v === 'paper') loadPaper();
   if (v === 'account') loadAccount();
@@ -1041,7 +1087,7 @@ async function loadPaper() {
       <td>${t.setup === 'pair_spread' ? 'z 0' : money(t.target)}</td><td>${t.setup === 'pair_spread' ? (t.last_price != null ? `z ${num(t.last_price)}` : '—') : money(t.last_price)}</td>
       <td class="${t.open_r > 0 ? 'up' : t.open_r < 0 ? 'down' : ''}">${t.open_r == null ? '—' : rr(t.open_r)}</td>
       <td>${t.until ? when(t.until) : '—'}</td></tr>`).join('')}</tbody>`
-    : '<tr><td class="lead small">No open demo trades.</td></tr>';
+    : '<tr><td class="lead small">No open demo trades. Open the agent scanner and run the desk to evaluate new setups.</td></tr>';
 
   $('paperHistory').innerHTML = p.closed.length ? `<thead><tr><th>Closed</th><th>Book</th><th>Market</th><th>Setup</th><th>Style</th><th>Side</th><th>Gate</th><th>Entry</th><th>Exit</th><th>Why</th><th>Result</th><th>P&L</th><th>Best / worst</th></tr></thead><tbody>${
     p.closed.map(t => t.status === 'CANCELLED' || t.status === 'VOID'
@@ -1051,7 +1097,7 @@ async function loadPaper() {
       <td>${DEC[t.decision] || ''}</td><td>${money(t.fill)}</td><td>${money(t.exit)}</td><td>${esc(t.exit_reason)}</td>
       <td class="${t.r > 0 ? 'up' : 'down'}">${rr(t.r)}</td><td class="${t.pnl > 0 ? 'up' : 'down'}">${usd(t.pnl)}</td>
       <td>${t.mfe_r == null ? '—' : `${rr(t.mfe_r)} / ${rr(t.mae_r)}`}</td></tr>`).join('')}</tbody>`
-    : '<tr><td class="lead small">No closed demo trades yet.</td></tr>';
+    : '<tr><td class="lead small">No closed demo trades yet. Positions appear here after they exit.</td></tr>';
 
   if ($('views').querySelector('button.on')?.dataset.view === 'paper') paperTimer = setTimeout(loadPaper, 30000);
 }

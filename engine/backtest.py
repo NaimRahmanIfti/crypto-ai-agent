@@ -75,12 +75,16 @@ def backtest_positions(pos: pd.Series, close: pd.Series, cfg: BacktestConfig, op
         bench.iloc[0] -= cfg.cost_bps / 1e4
         bench.iloc[-1] -= cfg.cost_bps / 1e4
     eq, beq = (1 + strat).cumprod(), (1 + bench).cumprod()
+    # Prices are next opens. Report fill timestamps rather than decision dates.
+    fills = pos.copy()
+    if opens is not None:
+        fills.index = close.index[close.index.get_indexer(pos.index) + 1]
     return {
         "strategy": perf_stats(strat, pos, turnover, cfg.bars_per_year),
         "buy_hold": perf_stats(bench, pd.Series(1.0, index=bench.index), pd.Series(0.0, index=bench.index), cfg.bars_per_year),
         "equity": [{"t": int(t.timestamp()), "s": float(a), "b": float(b)} for t, a, b in
                    zip(eq.index[::max(1, len(eq) // 600)], eq.values[::max(1, len(eq) // 600)], beq.values[::max(1, len(eq) // 600)])],
-        "trades": trade_list(pos, entry.reindex(pos.index)),
+        "trades": trade_list(fills, execution.reindex(fills.index)),
         "execution": 'next-open to next-open' if opens is not None else 'legacy same-close diagnostic',
         "trade_list_note": 'Gross directional episodes only; position resizing and costs are reflected in equity, not this list.',
     }

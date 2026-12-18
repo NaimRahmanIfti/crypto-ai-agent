@@ -9,7 +9,7 @@ fs.mkdirSync(output, {recursive:true});
   const page = await context.newPage();
   const errors=[], failures=[], checks=[];
   page.on('pageerror', e=>errors.push(e.message));
-  page.on('response', r=>{ if(r.status()>=400) failures.push({url:r.url(),status:r.status()}); });
+  page.on('response', r=>{ if(r.status()>=400 && !(r.status()===502 && r.headers()['x-test-outage']==='stock-history')) failures.push({url:r.url(),status:r.status()}); });
   await page.goto('http://localhost:8765/login');
   await page.fill('#email','audit@example.test');
   await page.fill('#password','Temporary browser test 2026!');
@@ -90,6 +90,25 @@ fs.mkdirSync(output, {recursive:true});
   await page.waitForTimeout(1000);
   checks.push('Stock analysis returned and rendered');
   await page.waitForFunction(()=>document.querySelector('#liquidityEvidence')?.textContent.includes('Decision'));
+  // Reproduce an outage while switching symbols, then recover in Model lab.
+  await page.route(url=>url.pathname==='/api/analyze' && url.searchParams.get('symbol')==='GOOGL',
+    route=>route.fulfill({status:502,headers:{'x-test-outage':'stock-history'},json:{error:'History unavailable HTTP 429'}}), {times:1});
+  await page.click('#symbols [data-s="GOOGL"]');
+  await page.waitForSelector('#analysisNotice:visible');
+  for (const view of ['why','lab']) {
+    await page.click('button[data-view="'+view+'"]');
+    await page.waitForSelector('#retryAnalysis:visible');
+    if (await page.locator('#whyTakeaways > *, #btStats tr, #replayTable tbody tr td:nth-child(2)').count())
+      throw Error('Previous market data survived an outage');
+  }
+  await page.click('#retryAnalysis');
+  await page.waitForFunction(()=>document.querySelector('#analysisNotice').hidden &&
+    document.querySelector('#btStats').textContent.includes('Sharpe') &&
+    document.querySelector('#summary').textContent.length>30 &&
+    document.querySelector('#replayTable tbody tr td:nth-child(2)'));
+  checks.push('Stock outage clears stale results and retry restores Why, lab and replay');
+  await page.click('button[data-view="overview"]');
+  await page.waitForSelector('#candles:visible');
   // Deterministic renderer-only scenario: no trading performance claims.
   await page.evaluate(async()=>{
     const {candleChart}=await import('/chart-tools.js?v=2');

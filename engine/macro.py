@@ -469,11 +469,11 @@ def macro_snapshot() -> dict:
             return {"ok": False, "note": "Macro data is disabled in demo mode.", "components": [], "economy": [],
                     "calendar": calendar(), "news": {"items": [], "n": 0}}
         # Prefetch everything (fills the disk cache), gently: FRED throttles bursts,
-        # so at most 3 FRED requests at a time, alongside 4 Nasdaq ETF requests.
+        # so at most 3 FRED requests at a time, alongside 2 ETF requests, leaving slots for interactive charts.
         from concurrent.futures import ThreadPoolExecutor
         series = ("T10Y2Y", "DFF", "CPIAUCSL", "UNRATE", "VIXCLS", "BAMLH0A0HYM2", "DGS10", "DTWEXBGS", "DCOILWTICO", "T10YIE")
         etfs = ("RSP", "SPY", "HYG", "LQD", "IWM", "TLT", "XLY", "XLP")
-        with ThreadPoolExecutor(3) as fx, ThreadPoolExecutor(4) as ex:
+        with ThreadPoolExecutor(3) as fx, ThreadPoolExecutor(2) as ex:
             futs = [fx.submit(_quiet, fred, s) for s in series] + [ex.submit(_quiet, _etf, s) for s in etfs]
             for f in futs:
                 f.result()

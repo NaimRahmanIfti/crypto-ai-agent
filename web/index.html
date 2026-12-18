@@ -64,6 +64,10 @@
   </div>
 
   <main class="grid" id="main">
+    <div id="analysisNotice" class="full" role="status" hidden>
+      <p id="analysisMessage" class="lead"></p>
+      <button id="retryAnalysis" type="button">Retry analysis</button>
+    </div>
     <!-- ============ Overview ============ -->
 
     <section class="card glass full welcome" data-view="overview">
@@ -314,8 +318,27 @@
       <p id="paperTag" role="status">Checking scheduler…</p>
       <div class="inline-form">
         <label class="switch"><input type="checkbox" id="paperAuto" aria-describedby="paperTag paperUsers" disabled> Automatically scan for new paper trades</label>
+        <button type="button" data-goto="agents">Open agent scanner →</button>
         <button type="button" id="paperCheck" aria-describedby="paperUsers">Check open trades now</button>
       </div>
+    </section>
+
+    <section class="card glass full" data-view="paper">
+      <div class="card-h"><h3>Open demo trades</h3><span class="tag" id="paperOpenTag"></span></div>
+      <p class="lead small">Shadow positions track ideas outside the simulated account. Their gains and losses do not affect its balance.</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Open demo trades"><table class="scan" aria-label="Open demo trades" id="paperOpen"></table></div>
+    </section>
+
+    <section class="card glass full" data-view="paper">
+      <div class="card-h"><h3>Recent demo history</h3><span class="tag">Account + shadow · newest first</span></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Recent demo history"><table class="scan" aria-label="Recent demo history" id="paperHistory"></table></div>
+    </section>
+
+    <section class="card glass full" data-view="paper">
+      <div class="card-h"><h3>Historical trade replay</h3><span class="tag" id="replayLabel"></span></div>
+      <p class="lead small">Trend strategy · next-open entries and exits. Gross moves exclude costs and resizing. These historical examples never enter the account or shadow ledger.</p>
+      <div class="table-wrap"><table class="scan" id="replayTable" aria-label="Historical trend trades"></table></div>
+      <button type="button" data-goto="lab">See backtest after costs →</button>
     </section>
 
     <section class="card glass full" data-view="paper">
@@ -354,16 +377,6 @@
     <section class="card glass full" data-view="paper">
       <div class="card-h"><h3>Results by setup</h3><span class="tag">Account + shadow · combined</span></div>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Results by setup"><table class="scan" aria-label="Results by setup" id="paperSetups"></table></div>
-    </section>
-
-    <section class="card glass full" data-view="paper">
-      <div class="card-h"><h3>Open demo trades</h3><span class="tag" id="paperOpenTag"></span></div>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="Open demo trades"><table class="scan" aria-label="Open demo trades" id="paperOpen"></table></div>
-    </section>
-
-    <section class="card glass full" data-view="paper">
-      <div class="card-h"><h3>Recent demo history</h3><span class="tag">Account + shadow · newest first</span></div>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="Recent demo history"><table class="scan" aria-label="Recent demo history" id="paperHistory"></table></div>
     </section>
 
     <!-- ============ Account ============ -->

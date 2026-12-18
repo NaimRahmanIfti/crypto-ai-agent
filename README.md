@@ -20,10 +20,10 @@ December 18, 2026 · isolated accounts · real orders disabled
 
 | Check | Observed result |
 |---|---|
-| Python suite with temporary PostgreSQL | 339 passed, zero skipped |
-| Chrome fixture | 20 checks passed on synthetic data, no page errors or mobile overflow |
+| Python suite with temporary PostgreSQL | 344 passed, zero skipped |
+| Chrome fixture | 21 checks passed on synthetic data, no page errors or mobile overflow |
 | Fresh Binance data | BTC chart rendered with 3,410 closed daily candles. A separate BTC and ETH probe checked 2,000 bars each. |
-| Fresh SPY history | Unavailable during testing. Nasdaq timed out and Yahoo returned HTTP 429. The API returned 502. |
+| Daily stock history | Nasdaq timed out and Yahoo returned HTTP 429. The added Stock Analysis feed supplied 1,254 verified daily bars each for SPY and GOOGL. Both charts, explanations and model results rendered in Chrome. |
 | [Historical selection replay](reports/selection/README.md) | Six crypto markets and four US securities. The stock filter reduced net results from +13.08R to −13.27R. It remains disabled. |
 
 ## Features
@@ -78,6 +78,10 @@ If a server is already running, stop that process with Ctrl-C and restart using 
 - Forecast journal, automatic paper ledger and manual thesis history are separate records. The named “skills” in agent classes are descriptive metadata, not installed intelligent models.
 
 ## What is and is not supported
+
+Daily US charts try Stock Analysis (up to five years), Nasdaq and Yahoo. The stock feed uses raw OHLC on a consistent price basis and omits the open session. The latest completed session can differ from the current quote. Intraday stock data still depends on Yahoo. If all sources fail, the chart, explanations and model results clear together. Use **Retry analysis** once the feed recovers. Economy loads independently.
+
+**Demo trades** separates account positions from shadow ideas that did not qualify for the account. New accounts start empty. Use **Agents → Run the desk** for a manual paper scan. A scan can produce no trades. The historical replay shows up to five completed trend episodes from the selected chart, with next-open timestamps. Gross moves exclude costs and sizing. Use **Model lab** for the cost-adjusted backtest.
 
 Quotes use Binance public data/Coinbase for crypto and Nasdaq/Yahoo fallbacks for stocks. Coverage, adjustment conventions, latency and history vary. Free endpoints can rate-limit or deny regional access. The instrument directory is not a promise of complete global coverage or reliable histories for every listed symbol. There is no guaranteed all-market real-time feed.
 
